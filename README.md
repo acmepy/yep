@@ -44,7 +44,7 @@ console.log(usuario);
 | `yep.number()` | nÃƒÆ’Ã‚Âºmeros, excepto `NaN` |
 | `yep.integer()` | nÃƒÆ’Ã‚Âºmeros enteros |
 | `yep.boolean()` | booleanos |
-| `yep.date()` | instancias vÃƒÆ’Ã‚Â¡lidas de `Date` |
+| `yep.date()` | instancias vÃƒÆ’Ã‚Â¡lidas de `Date`, textos de fecha soportados o timestamp numÃƒÆ’Ã‚Â©rico en milisegundos |
 | `yep.array()` | arreglos |
 | `yep.objectType()` | objetos que no sean `null` ni arreglos |
 | `yep.object()` | un esquema compuesto por campos |

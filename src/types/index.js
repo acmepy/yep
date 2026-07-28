@@ -9,11 +9,16 @@ import { getType } from '../core/registry.js';
 import BaseType from '../core/BaseType.js';
 
 const types = [string, number, integer, boolean, date, object, array];
+const builtinTypes = new Map(types.map((type) => [type.name, type]));
 
 export function createType(typeName) {
   const isValidType = getType(typeName);
+  const builtinType = builtinTypes.get(typeName);
   return isValidType
-    ? () => new BaseType(typeName, { isValidType })
+    ? () => new BaseType(typeName, {
+      isValidType,
+      normalizeValue: builtinType?.normalizeValue
+    })
     : undefined;
 }
 

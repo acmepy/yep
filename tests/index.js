@@ -10,3 +10,4 @@ import './jsonSchema.js';
 import './positive.js';
 import './minMax.js';
 import './integer.js';
+import './date.js';
