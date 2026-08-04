@@ -2,14 +2,14 @@
 
 Yep es una libreria pequena de validacion asincrona para JavaScript moderno. Esta inspirada en Yup y ofrece una API encadenable, sin dependencias de ejecucion, para definir esquemas, validar objetos y convertir un subconjunto de JSON Schema.
 
-Estado actual: version `1.2.2`, distribuida como modulo ES (`"type": "module"`) con tipos TypeScript incluidos.
+Estado actual: version `1.3.1`, distribuida como modulo ES (`"type": "module"`) con tipos TypeScript incluidos.
 
 ## Instalacion
 
-Desde este repositorio:
+Como dependencia publicada:
 
 ```bash
-npm install github:acmepy/yep
+npm install yep
 ```
 
 Luego puedes importar el paquete normalmente:
@@ -17,6 +17,8 @@ Luego puedes importar el paquete normalmente:
 ```js
 import yep from 'yep';
 ```
+
+El paquete publicado incluye solamente `dist`, `types`, `package.json` y `README.md`. Si lo instalas directo desde GitHub, npm trabaja con el repositorio fuente y puede descargar mas archivos de los necesarios para consumo.
 
 ## Uso rapido
 
