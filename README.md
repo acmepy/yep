@@ -1,25 +1,33 @@
 # Yep
 
-Yep es una pequeÃƒÆ’Ã‚Â±a librerÃƒÆ’Ã‚Â­a de validaciÃƒÆ’Ã‚Â³n asÃƒÆ’Ã‚Â­ncrona para JavaScript moderno. EstÃƒÆ’Ã‚Â¡ inspirada en Yup y busca ofrecer una API encadenable, sin dependencias externas y fÃƒÆ’Ã‚Â¡cil de extender.
+Yep es una libreria pequena de validacion asincrona para JavaScript moderno. Esta inspirada en Yup y ofrece una API encadenable, sin dependencias de ejecucion, para definir esquemas, validar objetos y convertir un subconjunto de JSON Schema.
 
-> Estado actual: versiÃƒÆ’Ã‚Â³n `0.1.0`, escrita como mÃƒÆ’Ã‚Â³dulos ES (`"type": "module"`).
-## InstalaciÃƒÆ’Ã‚Â³n
+Estado actual: version `1.3.1`, distribuida como modulo ES (`"type": "module"`) con tipos TypeScript incluidos.
 
-Instala la librerÃƒÆ’Ã‚Â­a directamente desde GitHub:
+## Instalacion
+
+Como dependencia publicada:
 
 ```bash
-npm install yep@github:acmepy/yep
+npm install yep
 ```
-## Uso
 
-El proyecto todavÃƒÆ’Ã‚Â­a no define un punto de entrada publicable en `package.json`. Desde este repositorio se importa directamente el mÃƒÆ’Ã‚Â³dulo principal:
+Luego puedes importar el paquete normalmente:
+
+```js
+import yep from 'yep';
+```
+
+El paquete publicado incluye solamente `dist`, `types`, `package.json` y `README.md`. Si lo instalas directo desde GitHub, npm trabaja con el repositorio fuente y puede descargar mas archivos de los necesarios para consumo.
+
+## Uso rapido
 
 ```js
 import yep from 'yep';
 
 const usuarioSchema = yep.object({
   nombre: yep.string().title('Nombre').required(),
-  edad: yep.number().title('Edad'),
+  edad: yep.number().title('Edad').positive(),
   email: yep.string().title('Correo').email(),
   estado: yep.string().oneOf(['A', 'I']).default('A')
 });
@@ -34,41 +42,53 @@ console.log(usuario);
 // { nombre: 'Ana', edad: 30, email: 'ana@example.com', estado: 'A' }
 ```
 
-`yep.object(definition)` y `yep.object().shape(definition)` son equivalentes.
+Tambien puedes crear el esquema vacio y definir su forma despues:
 
-## Tipos disponibles
+```js
+const schema = yep.object().shape({
+  nombre: yep.string().required()
+});
+```
 
-| Constructor | Valor aceptado |
+## Tipos
+
+| Constructor | Valida |
 | --- | --- |
-| `yep.string()` | cadenas |
-| `yep.number()` | nÃƒÆ’Ã‚Âºmeros, excepto `NaN` |
-| `yep.integer()` | nÃƒÆ’Ã‚Âºmeros enteros |
+| `yep.string()` | cadenas de texto |
+| `yep.number()` | numeros, excepto `NaN` |
+| `yep.integer()` | numeros enteros |
 | `yep.boolean()` | booleanos |
-| `yep.date()` | instancias vÃƒÆ’Ã‚Â¡lidas de `Date` |
+| `yep.date()` | instancias validas de `Date`, textos de fecha soportados o timestamps numericos en milisegundos |
 | `yep.array()` | arreglos |
 | `yep.objectType()` | objetos que no sean `null` ni arreglos |
-| `yep.object()` | un esquema compuesto por campos |
+| `yep.object()` | objetos compuestos por campos |
 
-Los tipos de campo comparten estos mÃƒÆ’Ã‚Â©todos encadenables:
+## Reglas encadenables
 
-- `.title(texto)`: nombre legible usado en los mensajes de error; al exportar a JSON Schema se serializa como `title`.
-- `.required()`: rechaza `undefined` y cadenas vacÃƒÆ’Ã‚Â­as (`''`).
-- `.nullable()`: permite `null`.
-- `.default(valor)`: usa un valor por defecto cuando el campo es `undefined`.
-- `.oneOf(valores)`: acepta ÃƒÆ’Ã‚Âºnicamente los valores indicados.
-- `.notOneOf(valores)`: rechaza los valores indicados.
-- `.regex(expresion)`: valida el valor con una expresiÃƒÆ’Ã‚Â³n regular.
-- `.matches(expresion)`: alias de `.regex()`.
-- `.email()`: valida un formato bÃƒÆ’Ã‚Â¡sico de correo electrÃƒÆ’Ã‚Â³nico.
-- `.positive()`: acepta ÃƒÆ’Ã‚Âºnicamente nÃƒÆ’Ã‚Âºmeros mayores que `0`.
-- `.min(lÃƒÆ’Ã‚Â­mite)`: exige un nÃƒÆ’Ã‚Âºmero mayor al lÃƒÆ’Ã‚Â­mite o un texto con mÃƒÆ’Ã‚Â¡s caracteres que el lÃƒÆ’Ã‚Â­mite.
-- `.max(lÃƒÆ’Ã‚Â­mite)`: exige un nÃƒÆ’Ã‚Âºmero menor al lÃƒÆ’Ã‚Â­mite o un texto con menos caracteres que el lÃƒÆ’Ã‚Â­mite.
+Los tipos de campo comparten estos metodos:
 
-Las validaciones son asÃƒÆ’Ã‚Â­ncronas, por lo que `validate` y `validateAt` siempre deben usarse con `await`.
+| Metodo | Descripcion |
+| --- | --- |
+| `.title(texto)` | define el nombre legible del campo para mensajes y JSON Schema |
+| `.required()` | rechaza `undefined` y cadenas vacias |
+| `.nullable()` | permite `null` |
+| `.default(valor)` | aplica un valor por defecto cuando el campo es `undefined` |
+| `.oneOf(valores)` | permite solo los valores indicados |
+| `.notOneOf(valores)` | rechaza los valores indicados |
+| `.in(valores)` | alias de `.oneOf(valores)` |
+| `.regex(expresion)` | valida con una expresion regular |
+| `.matches(expresion)` | alias de `.regex(expresion)` |
+| `.email()` | valida un formato basico de correo electronico |
+| `.positive()` | exige numeros mayores que `0` |
+| `.min(limite)` | exige un numero mayor al limite o un texto mas largo que el limite |
+| `.max(limite)` | exige un numero menor al limite o un texto mas corto que el limite |
+| `.between(min, max)` | exige que el numero, fecha o longitud de texto quede dentro del rango |
 
-## Errores de validaciÃƒÆ’Ã‚Â³n
+Todas las validaciones son asincronas. Usa siempre `await` con `validate` y `validateAt`.
 
-Por defecto, `validate` reÃƒÆ’Ã‚Âºne los errores de todos los campos y lanza un `ValidationError`:
+## Errores
+
+Cuando la validacion falla, `validate` lanza un `ValidationError` con estado `400`, codigo `VALIDATION_ERROR` y un mapa de errores por campo.
 
 ```js
 try {
@@ -78,7 +98,7 @@ try {
 }
 ```
 
-La representaciÃƒÆ’Ã‚Â³n del error tiene esta forma:
+Ejemplo de salida:
 
 ```js
 {
@@ -93,11 +113,11 @@ La representaciÃƒÆ’Ã‚Â³n del error tiene esta forma:
 }
 ```
 
-Si un campo incumple varias reglas, sus mensajes se concatenan con ` | `.
+Si un campo incumple varias reglas, sus mensajes se unen con ` | `.
 
-### Modo seguro
+## Modo seguro
 
-La opciÃƒÆ’Ã‚Â³n `{ safe: true }` devuelve el mismo resumen sin lanzar una excepciÃƒÆ’Ã‚Â³n:
+Con `{ safe: true }`, Yep devuelve el resumen de errores en lugar de lanzar una excepcion.
 
 ```js
 const result = await usuarioSchema.validate(
@@ -110,13 +130,15 @@ if (result.errors) {
 }
 ```
 
-Cuando la validaciÃƒÆ’Ã‚Â³n es correcta, el resultado sigue siendo el objeto validado.
+Cuando no hay errores, el resultado es el objeto validado.
 
-## Validar un solo campo
+## Validar un campo
+
+`validateAt` valida solo un campo del esquema:
 
 ```js
 const nombre = await usuarioSchema.validateAt('nombre', {
-  nombre: 'JosÃƒÆ’Ã‚Â©'
+  nombre: 'Jose'
 });
 
 const result = await usuarioSchema.validateAt(
@@ -126,14 +148,16 @@ const result = await usuarioSchema.validateAt(
 );
 ```
 
-Si el campo no existe en el esquema, `validateAt` devuelve `undefined`.
+Si el campo no existe, devuelve `undefined`.
 
-## Requerir al menos uno de varios campos
+## Requerir al menos un campo
+
+`requiredOneOf` exige que al menos uno de los campos indicados tenga valor.
 
 ```js
 const contactoSchema = yep.object({
   email: yep.string().title('Correo').email(),
-  telefono: yep.string().title('TelÃƒÆ’Ã‚Â©fono')
+  telefono: yep.string().title('Telefono')
 }).requiredOneOf(['email', 'telefono']);
 
 await contactoSchema.validate({ telefono: '0981000000' });
@@ -142,26 +166,26 @@ const resultado = await contactoSchema.validate({}, { safe: true });
 
 console.log(resultado);
 // {
-//   message: 'Se ha producido 1 error',
+//   message: 'Se han producido 2 errores',
 //   errors: {
-//     email: 'Debe completar al menos uno de los campos: Correo, TelÃƒÆ’Ã‚Â©fono'
-//     telefono: 'Debe completar al menos uno de los campos: Correo, TelÃƒÆ’Ã‚Â©fono'
+//     email: 'Debe completar al menos uno de los campos: Correo, Telefono',
+//     telefono: 'Debe completar al menos uno de los campos: Correo, Telefono'
 //   }
 // }
 ```
 
-La regla considera vacÃƒÆ’Ã‚Â­o un valor `undefined`, `null` o `''`. Si ninguno estÃƒÆ’Ã‚Â¡ presente, el error se asigna al primer campo de la lista.
+La regla considera vacios los valores `undefined`, `null` y `''`.
 
 ## Validadores personalizados
 
-`addTest` registra una regla encadenable para esquemas de texto. La funciÃƒÆ’Ã‚Â³n recibe `(value, fieldName, data, options)` y puede devolver un booleano o una promesa de booleano:
+`addTest` registra una regla encadenable para esquemas de texto. La funcion recibe `(value, fieldName, data, options)` y puede devolver un booleano o una promesa de booleano.
 
 ```js
 yep.addTest(
   'ruc',
   (value) => /^\d+-\d$/.test(value),
   {
-    message: ({ title }) => `${title} no tiene un formato vÃƒÆ’Ã‚Â¡lido`
+    message: ({ title }) => `${title} no tiene un formato valido`
   }
 );
 
@@ -172,29 +196,35 @@ const schema = yep.object({
 await schema.validate({ ruc: '123-4' });
 ```
 
-La opciÃƒÆ’Ã‚Â³n `message` puede ser una funciÃƒÆ’Ã‚Â³n que recibe `{ title }`. Si se omite, se usa el mensaje genÃƒÆ’Ã‚Â©rico de validaciÃƒÆ’Ã‚Â³n personalizada.
+Si `message` se omite, Yep usa el mensaje generico de validacion personalizada.
 
-## ConversiÃƒÆ’Ã‚Â³n desde y hacia JSON Schema
+## JSON Schema
+
+Puedes exportar un esquema Yep a JSON Schema:
 
 ```js
 const jsonSchema = usuarioSchema.toJsonSchema();
-// TambiÃƒÆ’Ã‚Â©n: yep.toJsonSchema(usuarioSchema)
 
+// Equivalente:
+const jsonSchema2 = yep.toJsonSchema(usuarioSchema);
+```
+
+Y tambien crear un esquema Yep desde JSON Schema:
+
+```js
 const schema = yep.fromJsonSchema({
   type: 'object',
   properties: {
     nombre: { type: 'string' },
     estado: { type: 'string', oneOf: ['A', 'I'] }
-  }
+  },
+  required: ['nombre']
 });
 ```
 
-La conversiÃƒÂ³n implementa un subconjunto de JSON Schema: `type`, `title`, objetos con `properties`, `required`, tipos anulables, `default`, `oneOf`, `not.enum`, `pattern` y el formato `email`. `title` se importa/exporta como el `title` del campo. Los tests personalizados y `requiredOneOf` no se conservan porque no tienen una representaciÃƒÂ³n JSON Schema equivalente directa.
-equired, tipos anulables, default, oneOf, 
-ot.enum, pattern y el formato email. 	itle se importa/exporta como el title del campo. Los tests personalizados y 
-equiredOneOf no se conservan porque no tienen una representaciÃƒÆ’Ã‚Â³n JSON Schema equivalente directa.
+La conversion soporta `type`, `title`, `properties`, `required`, tipos anulables, `default`, `oneOf`, `not.enum`, `pattern` y `format: 'email'`. Los tests personalizados y `requiredOneOf` no se conservan porque no tienen una representacion directa en JSON Schema.
 
-## API resumida
+## API
 
 ```js
 yep.object(definition)
@@ -209,22 +239,39 @@ yep.validate(schema, data)
 yep.toJsonSchema(schema)
 yep.fromJsonSchema(jsonSchema)
 yep.addTest(name, fn, options)
-yep.addType(name, type)
+yep.addType(name, isValidType)
 ```
 
-`addType` registra una fÃƒÆ’Ã‚Â¡brica interna por nombre para que pueda ser utilizada al convertir un JSON Schema. No crea automÃƒÆ’Ã‚Â¡ticamente un nuevo mÃƒÆ’Ã‚Â©todo en el objeto `yep`.
+`addType` registra un tipo por nombre y agrega un constructor al objeto `yep`, excepto cuando el nombre es `object`.
 
 ## Desarrollo
 
-No hay dependencias de ejecuciÃƒÆ’Ã‚Â³n. Para ejecutar la suite con el runner nativo de Node.js:
+Instala dependencias si hace falta:
+
+```bash
+npm install
+```
+
+Ejecuta la suite de pruebas con el runner nativo de Node.js:
 
 ```bash
 npm test
 ```
 
-Para ejecutar el ejemplo incluido:
+Genera los bundles con Rollup:
+
+```bash
+npm run build
+```
+
+Durante desarrollo, puedes dejar Rollup en modo observador:
+
+```bash
+npm run dev
+```
+
+Ejecuta el ejemplo incluido:
 
 ```bash
 npm run usage
 ```
-

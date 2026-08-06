@@ -1,1 +1,1 @@
-export * as yep from '../yep/index.js';
+export * as yep from '../src/index.js';

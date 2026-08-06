@@ -1,3 +1,4 @@
 .agents/
 .codex/
 .npmignore
+node_modules/

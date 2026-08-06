@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import yep from '../yep/index.js';
+import yep from '../src/index.js';
 
 test('pattern validates pattern', async () => {
   const schema = yep.object().shape({
