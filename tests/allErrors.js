@@ -6,7 +6,7 @@ test('validate collects multiple field errors in one run', async () => {
   const schema = yep.object().shape({
     nombre: yep.string().title('Nombre').required(),
     edad: yep.number().title('Edad'),
-    estado: yep.string().title('Estado').oneOf(['A', 'I']).regex(/^[A-Z]+$/)
+    estado: yep.string().title('Estado').oneOf(['A', 'I']).pattern(/^[A-Z]+$/)
   });
 
   await assert.rejects(
@@ -22,3 +22,4 @@ test('validate collects multiple field errors in one run', async () => {
     }
   );
 });
+

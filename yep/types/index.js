@@ -11,9 +11,11 @@ import BaseType from '../core/BaseType.js';
 const types = [string, number, integer, boolean, date, object, array];
 
 export function createType(typeName) {
-  const isValidType = getType(typeName);
+  const registeredType = getType(typeName);
+  const bundledType = types.find((type) => type.name === typeName);
+  const isValidType = registeredType || bundledType?.isValidType;
   return isValidType
-    ? () => new BaseType(typeName, { isValidType })
+    ? () => new BaseType(typeName, { isValidType, normalizeValue: bundledType?.normalizeValue })
     : undefined;
 }
 

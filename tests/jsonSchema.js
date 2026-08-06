@@ -7,7 +7,7 @@ test('toJsonSchema exports supported validation rules', () => {
     name: yep.string().title('Nombre').required().default('Ana'),
     email: yep.string().nullable().email(),
     status: yep.string().oneOf(['A', 'I']).notOneOf(['X']),
-    code: yep.string().regex(/^ABC/)
+    code: yep.string().pattern(/^ABC/)
   });
 
   assert.deepEqual(schema.toJsonSchema(), {
@@ -42,4 +42,5 @@ test('fromJsonSchema imports supported validation rules', async () => {
   const result = await schema.validate({ code: 'invalid' }, { safe: true });
   assert.match(result.errors.code, /formato esperado/);
 });
+
 

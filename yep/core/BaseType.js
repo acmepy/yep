@@ -14,7 +14,7 @@ export default class BaseType {
     this.defaultValue = undefined;
     this.oneOfValues = undefined;
     this.notOneOfValues = undefined;
-    this.regexPattern = undefined;
+    this.patternValue = undefined;
     this.customTests = [];
     this.tests = [];
     this.options = options;
@@ -47,6 +47,10 @@ export default class BaseType {
 
     if (value === undefined && this.defaultValue !== undefined) {
       value = this.defaultValue;
+    }
+
+    if (this.options.normalizeValue) {
+      value = this.options.normalizeValue(value);
     }
 
     if (value === undefined) {
@@ -108,3 +112,5 @@ export default class BaseType {
     return toJsonSchema(this);
   }
 }
+
+

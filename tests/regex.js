@@ -2,18 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import yep from '../yep/index.js';
 
-test('regex validates pattern', async () => {
+test('pattern validates pattern', async () => {
   const schema = yep.object().shape({
-    ruc: yep.string().title('RUC').regex(/^\d+-\d$/)
+    ruc: yep.string().title('RUC').pattern(/^\d+-\d$/)
   });
 
   const result = await schema.validate({ ruc: '123-4' });
   assert.deepEqual(result, { ruc: '123-4' });
 });
 
-test('regex rejects invalid pattern', async () => {
+test('pattern rejects invalid pattern', async () => {
   const schema = yep.object().shape({
-    ruc: yep.string().title('RUC').regex(/^\d+-\d$/)
+    ruc: yep.string().title('RUC').pattern(/^\d+-\d$/)
   });
 
   await assert.rejects(
@@ -42,3 +42,5 @@ test('matches validates using a regular expression', async () => {
     }
   );
 });
+
+

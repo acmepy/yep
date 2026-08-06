@@ -16,7 +16,7 @@ function createFieldSchema(schema) {
     instance.oneOf(schema.enum);
   }
   if (schema.not?.enum) instance.notOneOf(schema.not.enum);
-  if (schema.pattern) instance.regex(new RegExp(schema.pattern));
+  if (schema.pattern) instance.pattern(new RegExp(schema.pattern));
   if (schema.format === 'email') instance.email();
   return instance;
 }
@@ -42,4 +42,5 @@ export function fromJsonSchema(schema) {
 }
 
 export default fromJsonSchema;
+
 

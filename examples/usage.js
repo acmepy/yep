@@ -5,7 +5,7 @@ const schema = yep.object().shape({
   edad: yep.number().title('Edad').required().positive().min(10).max(50),
   cantidad: yep.integer().title('Cantidad').required().min(1).max(10),
   email: yep.string().email().title('Correo electrónico').nullable(),
-  phone: yep.string().title('Teléfono').matches(/^\d{3}-\d{3}-\d{4}$/).nullable(),
+  phone: yep.string().title('Teléfono').pattern(/^\d{3}-\d{3}-\d{4}$/).nullable(),
   estado: yep.string().oneOf(['A', 'I'])
 });
 
@@ -23,7 +23,10 @@ console.log(5, await schema.validateAt('nombre', { nombre: '' }, { safe: true })
 console.log(6, await schema.validateAt('edad', { edad: 2 }, { safe: true }));
 console.log(7, await schema.validateAt('edad', { edad: 51 }, { safe: true }));
 console.log(8, await schema.validateAt('phone', { phone: "123456a" }, { safe: true }));
-console.log(8.1, await schema.validateAt('cantidad', { cantidad: 2.5 }, { safe: true }));
+console.log(8.1, await schema.validateAt('phone', { phone: '123-456-7890' }, { safe: true }));
+console.log(8.2, await schema.validateAt('phone', { phone: '123-456*7890' }, { safe: true }));
+console.log(8.3, await schema.validateAt('phone', { phone: '123-456-789' }, { safe: true }));
+console.log(8.4, await schema.validateAt('cantidad', { cantidad: 2.5 }, { safe: true }));
 const jsonSchema = schema.toJsonSchema()
 console.log(9, jsonSchema);
 
@@ -39,6 +42,8 @@ const rucSchema = yep.object().shape({
 });
 
 console.log(11, await rucSchema.validate({ ruc: '123' }, {safe: true}));
+console.log(11.1, await rucSchema.validate({ ruc: '123-11' }, {safe: true}));
+console.log(11.2, await rucSchema.validate({ ruc: '123-1' }, {safe: true}));
 
 const contactSchema = yep.object({
   email: yep.string().title('Correo electrónico').email(),
