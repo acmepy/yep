@@ -2,7 +2,7 @@ import BaseTest from '../core/BaseTest.js';
 import { getMessage } from '../errors/messages.js';
 
 export class Pattern extends BaseTest {
-  static aliases = ['regex', 'matches'];
+  static aliases = ['regexp', 'matches'];
 
   static configure(schema, pattern) {
     schema.patternValue = pattern;
@@ -22,5 +22,5 @@ export class Pattern extends BaseTest {
   }
 }
 
-export { Pattern as Regex };
+export { Pattern as Regexp };
 

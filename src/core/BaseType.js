@@ -45,7 +45,6 @@ export default class BaseType {
     const fieldName = this.fieldName || this.name || this.typeName;
     const issues = [];
 
-<<<<<<< HEAD:yep/core/BaseType.js
     if (value === undefined && this.defaultValue !== undefined) {
       value = this.defaultValue;
     }
@@ -54,10 +53,6 @@ export default class BaseType {
       value = this.options.normalizeValue(value);
     }
 
-=======
-    if (value === undefined && this.defaultValue !== undefined) value = this.defaultValue;
-    if (this.options.normalizeValue) value = this.options.normalizeValue(value);
->>>>>>> d7d3e7739503751360878995b4e17259afff46f2:src/core/BaseType.js
     if (value === undefined) {
       if (this.requiredFlag) {
         const issue = await this.runTests(value, data, { skipTypeCheck: true });

@@ -25,6 +25,22 @@ test('pattern rejects invalid pattern', async () => {
   );
 });
 
+test('regexp validates using a regular expression', async () => {
+  const schema = yep.string()
+    .title('Codigo')
+    .regexp(/^[A-Z]{3}-\d{2}$/);
+
+  assert.equal(await schema.validate('ABC-12'), 'ABC-12');
+
+  await assert.rejects(
+    () => schema.validate('abc-12'),
+    (error) => {
+      assert.equal(error.message, 'Codigo no cumple con el formato esperado');
+      return true;
+    }
+  );
+});
+
 test('matches validates using a regular expression', async () => {
   const schema = yep.string()
     .title('Teléfono')

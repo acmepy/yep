@@ -50,7 +50,7 @@ export interface BaseSchema<T = unknown> {
   notOneOf(values: readonly T[], options?: TestOptions): this;
   pattern(pattern: RegExp, options?: TestOptions): this;
   in(values: readonly T[], options?: TestOptions): this;
-  regex(pattern: RegExp, options?: TestOptions): this;
+  regexp(pattern: RegExp, options?: TestOptions): this;
   matches(pattern: RegExp, options?: TestOptions): this;
   email(options?: TestOptions): this;
   positive(options?: TestOptions): this;

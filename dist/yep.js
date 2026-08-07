@@ -32,7 +32,8 @@ const messages = {
   oneOf: ({ title }) => `${title} debe ser uno de los valores permitidos`,
   notOneOf: ({ title }) => `${title} no puede ser uno de los valores permitidos`,
   requiredOneOf: ({ titles }) => `Debe completar al menos uno de los campos: ${titles.join(', ')}`,
-  regex: ({ title }) => `${title} no cumple con el formato esperado`,
+  pattern: ({ title }) => `${title} no cumple con el formato esperado`,
+  regexp: ({ title }) => `${title} no cumple con el formato esperado`,
   positive: ({ title }) => `${title} debe ser un número mayor a 0`,
   min: ({ title, min, typeName }) => typeName === 'string'
     ? `${title} debe tener al menos ${min} caracteres`
@@ -135,6 +136,27 @@ class NotOneOf extends BaseTest {
   }
 }
 
+class Pattern extends BaseTest {
+  static aliases = ['regexp', 'matches'];
+
+  static configure(schema, pattern) {
+    schema.patternValue = pattern;
+  }
+
+  constructor(pattern, options = {}) {
+    super('pattern', options);
+    this.pattern = pattern;
+  }
+
+  async run(value, schema) {
+    const title = schema?.getLabel?.() || this.options.title || this.name;
+    if (value !== undefined && value !== null && this.pattern && !this.pattern.test(value)) {
+      return { message: getMessage('pattern', { title }), fieldName: schema?.fieldName || schema?.name || schema?.typeName };
+    }
+    return null;
+  }
+}
+
 class In extends BaseTest {
   static configure(schema, values) {
     schema.oneOfValues = values;
@@ -149,27 +171,6 @@ class In extends BaseTest {
     const title = schema?.getLabel?.() || this.options.title || this.name;
     if (value !== undefined && value !== null && this.values !== undefined && !this.values.includes(value)) {
       return { message: getMessage('oneOf', { title }), fieldName: schema?.fieldName || schema?.name || schema?.typeName };
-    }
-    return null;
-  }
-}
-
-class Regex extends BaseTest {
-  static aliases = ['matches'];
-
-  static configure(schema, pattern) {
-    schema.regexPattern = pattern;
-  }
-
-  constructor(pattern, options = {}) {
-    super('regex', options);
-    this.pattern = pattern;
-  }
-
-  async run(value, schema) {
-    const title = schema?.getLabel?.() || this.options.title || this.name;
-    if (value !== undefined && value !== null && this.pattern && !this.pattern.test(value)) {
-      return { message: getMessage('regex', { title }), fieldName: schema?.fieldName || schema?.name || schema?.typeName };
     }
     return null;
   }
@@ -355,8 +356,9 @@ var tests = /*#__PURE__*/Object.freeze({
   NotOneOf: NotOneOf,
   Nullable: Nullable,
   OneOf: OneOf,
+  Pattern: Pattern,
   Positive: Positive,
-  Regex: Regex,
+  Regexp: Pattern,
   Required: Required,
   RequiredOneOf: RequiredOneOf
 });
@@ -391,7 +393,7 @@ function toJsonSchema(schema) {
   if (schema.defaultValue !== undefined) jsonSchema.default = schema.defaultValue;
   if (schema.oneOfValues) jsonSchema.oneOf = schema.oneOfValues;
   if (schema.notOneOfValues) jsonSchema.not = { enum: schema.notOneOfValues };
-  if (schema.regexPattern) jsonSchema.pattern = schema.regexPattern.source;
+  if (schema.patternValue) jsonSchema.pattern = schema.patternValue.source;
   if (schema.tests?.some((test) => test.name === 'email')) jsonSchema.format = 'email';
   return jsonSchema;
 }
@@ -520,7 +522,7 @@ class BaseType {
     this.defaultValue = undefined;
     this.oneOfValues = undefined;
     this.notOneOfValues = undefined;
-    this.regexPattern = undefined;
+    this.patternValue = undefined;
     this.customTests = [];
     this.tests = [];
     this.options = options;
@@ -551,8 +553,14 @@ class BaseType {
     const fieldName = this.fieldName || this.name || this.typeName;
     const issues = [];
 
-    if (value === undefined && this.defaultValue !== undefined) value = this.defaultValue;
-    if (this.options.normalizeValue) value = this.options.normalizeValue(value);
+    if (value === undefined && this.defaultValue !== undefined) {
+      value = this.defaultValue;
+    }
+
+    if (this.options.normalizeValue) {
+      value = this.options.normalizeValue(value);
+    }
+
     if (value === undefined) {
       if (this.requiredFlag) {
         const issue = await this.runTests(value, data, { skipTypeCheck: true });
@@ -762,7 +770,7 @@ function createFieldSchema(schema) {
     instance.oneOf(schema.enum);
   }
   if (schema.not?.enum) instance.notOneOf(schema.not.enum);
-  if (schema.pattern) instance.regex(new RegExp(schema.pattern));
+  if (schema.pattern) instance.pattern(new RegExp(schema.pattern));
   if (schema.format === 'email') instance.email();
   return instance;
 }

@@ -76,8 +76,8 @@ Los tipos de campo comparten estos metodos:
 | `.oneOf(valores)` | permite solo los valores indicados |
 | `.notOneOf(valores)` | rechaza los valores indicados |
 | `.in(valores)` | alias de `.oneOf(valores)` |
-| `.regex(expresion)` | valida con una expresion regular |
-| `.matches(expresion)` | alias de `.regex(expresion)` |
+| `.pattern(expresion)` | valida con una expresion regular |
+| `.regexp(expresion)` / `.matches(expresion)` | alias de `.pattern(expresion)` |
 | `.email()` | valida un formato basico de correo electronico |
 | `.positive()` | exige numeros mayores que `0` |
 | `.min(limite)` | exige un numero mayor al limite o un texto mas largo que el limite |

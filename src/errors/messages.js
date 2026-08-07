@@ -12,7 +12,7 @@ const messages = {
   notOneOf: ({ title }) => `${title} no puede ser uno de los valores permitidos`,
   requiredOneOf: ({ titles }) => `Debe completar al menos uno de los campos: ${titles.join(', ')}`,
   pattern: ({ title }) => `${title} no cumple con el formato esperado`,
-  regex: ({ title }) => `${title} no cumple con el formato esperado`,
+  regexp: ({ title }) => `${title} no cumple con el formato esperado`,
   positive: ({ title }) => `${title} debe ser un número mayor a 0`,
   min: ({ title, min, typeName }) => typeName === 'string'
     ? `${title} debe tener al menos ${min} caracteres`
