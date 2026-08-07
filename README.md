@@ -2,23 +2,19 @@
 
 Yep es una libreria pequena de validacion asincrona para JavaScript moderno. Esta inspirada en Yup y ofrece una API encadenable, sin dependencias de ejecucion, para definir esquemas, validar objetos y convertir un subconjunto de JSON Schema.
 
-Estado actual: version `1.3.1`, distribuida como modulo ES (`"type": "module"`) con tipos TypeScript incluidos.
+Estado actual: version `1.3.4`, distribuida como modulo ES (`"type": "module"`) con bundles CJS, ESM y UMD en `dist`, mas tipos TypeScript incluidos.
 
 ## Instalacion
-
-Como dependencia publicada:
 
 ```bash
 npm install yep
 ```
 
-Luego puedes importar el paquete normalmente:
-
 ```js
 import yep from 'yep';
 ```
 
-El paquete publicado incluye solamente `dist`, `types`, `package.json` y `README.md`. Si lo instalas directo desde GitHub, npm trabaja con el repositorio fuente y puede descargar mas archivos de los necesarios para consumo.
+El paquete publicado incluye los bundles de `dist`, las definiciones de `types`, `package.json` y este README. Si instalas directo desde GitHub, npm trabaja con el repositorio fuente y puede descargar archivos adicionales utiles solo para desarrollo.
 
 ## Uso rapido
 
@@ -50,6 +46,8 @@ const schema = yep.object().shape({
 });
 ```
 
+Todas las validaciones son asincronas. Usa siempre `await` con `validate` y `validateAt`.
+
 ## Tipos
 
 | Constructor | Valida |
@@ -63,7 +61,9 @@ const schema = yep.object().shape({
 | `yep.objectType()` | objetos que no sean `null` ni arreglos |
 | `yep.object()` | objetos compuestos por campos |
 
-## Reglas encadenables
+`yep.date()` acepta `Date`, fechas `YYYY-MM-DD`, fechas con hora como `YYYY-MM-DD HH:mm:ss`, fechas ISO y timestamps en milisegundos. Los timestamps Unix en segundos se rechazan.
+
+## Reglas Encadenables
 
 Los tipos de campo comparten estos metodos:
 
@@ -77,14 +77,23 @@ Los tipos de campo comparten estos metodos:
 | `.notOneOf(valores)` | rechaza los valores indicados |
 | `.in(valores)` | alias de `.oneOf(valores)` |
 | `.pattern(expresion)` | valida con una expresion regular |
-| `.regexp(expresion)` / `.matches(expresion)` | alias de `.pattern(expresion)` |
+| `.regexp(expresion)` | alias de `.pattern(expresion)` |
+| `.matches(expresion)` | alias de `.pattern(expresion)` |
 | `.email()` | valida un formato basico de correo electronico |
 | `.positive()` | exige numeros mayores que `0` |
-| `.min(limite)` | exige un numero mayor al limite o un texto mas largo que el limite |
-| `.max(limite)` | exige un numero menor al limite o un texto mas corto que el limite |
-| `.between(min, max)` | exige que el numero, fecha o longitud de texto quede dentro del rango |
+| `.min(limite)` | exige un numero mayor o igual al limite, una fecha posterior o igual, o un texto con longitud minima |
+| `.max(limite)` | exige un numero menor o igual al limite, una fecha anterior o igual, o un texto con longitud maxima |
+| `.between(min, max)` | aplica `.min(min)` y `.max(max)` |
 
-Todas las validaciones son asincronas. Usa siempre `await` con `validate` y `validateAt`.
+`pattern`, `regexp` y `matches` son equivalentes:
+
+```js
+const a = yep.string().pattern(/^[A-Z]{3}$/);
+const b = yep.string().regexp(/^[A-Z]{3}$/);
+const c = yep.string().matches(/^[A-Z]{3}$/);
+```
+
+Las tres variantes validan con el mismo mensaje de error y se exportan a JSON Schema como `pattern`.
 
 ## Errores
 
@@ -115,7 +124,7 @@ Ejemplo de salida:
 
 Si un campo incumple varias reglas, sus mensajes se unen con ` | `.
 
-## Modo seguro
+## Modo Seguro
 
 Con `{ safe: true }`, Yep devuelve el resumen de errores en lugar de lanzar una excepcion.
 
@@ -132,7 +141,7 @@ if (result.errors) {
 
 Cuando no hay errores, el resultado es el objeto validado.
 
-## Validar un campo
+## Validar Un Campo
 
 `validateAt` valida solo un campo del esquema:
 
@@ -150,7 +159,7 @@ const result = await usuarioSchema.validateAt(
 
 Si el campo no existe, devuelve `undefined`.
 
-## Requerir al menos un campo
+## Requerir Al Menos Un Campo
 
 `requiredOneOf` exige que al menos uno de los campos indicados tenga valor.
 
@@ -176,7 +185,7 @@ console.log(resultado);
 
 La regla considera vacios los valores `undefined`, `null` y `''`.
 
-## Validadores personalizados
+## Validadores Personalizados
 
 `addTest` registra una regla encadenable para esquemas de texto. La funcion recibe `(value, fieldName, data, options)` y puede devolver un booleano o una promesa de booleano.
 
@@ -198,6 +207,20 @@ await schema.validate({ ruc: '123-4' });
 
 Si `message` se omite, Yep usa el mensaje generico de validacion personalizada.
 
+## Tipos Personalizados
+
+`addType` registra un tipo por nombre y agrega un constructor al objeto `yep`, excepto cuando el nombre es `object`.
+
+```js
+yep.addType('uuid', (value) => {
+  return typeof value === 'string'
+    && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+});
+
+const schema = yep.uuid().required();
+await schema.validate('0f8fad5b-d9cb-469f-a165-70867728950e');
+```
+
 ## JSON Schema
 
 Puedes exportar un esquema Yep a JSON Schema:
@@ -216,13 +239,14 @@ const schema = yep.fromJsonSchema({
   type: 'object',
   properties: {
     nombre: { type: 'string' },
-    estado: { type: 'string', oneOf: ['A', 'I'] }
+    estado: { type: 'string', oneOf: ['A', 'I'] },
+    codigo: { type: 'string', pattern: '^ABC' }
   },
   required: ['nombre']
 });
 ```
 
-La conversion soporta `type`, `title`, `properties`, `required`, tipos anulables, `default`, `oneOf`, `not.enum`, `pattern` y `format: 'email'`. Los tests personalizados y `requiredOneOf` no se conservan porque no tienen una representacion directa en JSON Schema.
+La conversion soporta `type`, `title`, `properties`, `required`, tipos anulables, `default`, `oneOf`, `enum`, `not.enum`, `pattern` y `format: 'email'`. Los tests personalizados y `requiredOneOf` no se conservan porque no tienen una representacion directa en JSON Schema.
 
 ## API
 
@@ -242,11 +266,9 @@ yep.addTest(name, fn, options)
 yep.addType(name, isValidType)
 ```
 
-`addType` registra un tipo por nombre y agrega un constructor al objeto `yep`, excepto cuando el nombre es `object`.
-
 ## Desarrollo
 
-Instala dependencias si hace falta:
+Instala dependencias:
 
 ```bash
 npm install
