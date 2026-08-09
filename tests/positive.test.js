@@ -6,12 +6,14 @@ test('positive accepts numbers greater than zero', async () => {
   const schema = yep.number().positive();
 
   assert.equal(await schema.validate(1), 1);
+  assert.equal(await schema.validate('1'), 1);
+  assert.equal(await schema.validate(' 1.5 '), 1.5);
 });
 
 test('positive rejects zero, negative and non-numeric values', async () => {
   const schema = yep.number().title('Monto').positive();
 
-  for (const value of [0, -1, '1', Number.NaN]) {
+  for (const value of [0, -1, 'x', Number.NaN]) {
     await assert.rejects(
       () => schema.validate(value),
       (error) => {

@@ -45,14 +45,8 @@ export default class BaseType {
     const fieldName = this.fieldName || this.name || this.typeName;
     const issues = [];
 
-    if (value === undefined && this.defaultValue !== undefined) {
-      value = this.defaultValue;
-    }
-
-    if (this.options.normalizeValue) {
-      value = this.options.normalizeValue(value);
-    }
-
+    if (value === undefined && this.defaultValue !== undefined) value = this.defaultValue;
+    if (this.options.normalizeValue) value = this.options.normalizeValue(value);
     if (value === undefined) {
       if (this.requiredFlag) {
         const issue = await this.runTests(value, data, { skipTypeCheck: true });
@@ -61,7 +55,6 @@ export default class BaseType {
         return value;
       }
     }
-
     if (value === null) {
       if (this.nullableFlag) return null;
       issues.push(getMessage('type', { title, typeName: this.typeName }));
@@ -71,7 +64,6 @@ export default class BaseType {
     }
     const testIssues = await this.runTests(value, data, { skipRequired: value === undefined });
     if (testIssues) issues.push(testIssues.message);
-
     if (issues.length > 0) throw new ValidationError(issues.join(' | '), { [fieldName]: issues.join(' | ') });
     return value;
   }

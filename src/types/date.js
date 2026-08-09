@@ -2,6 +2,7 @@ export const name = 'date';
 
 const DATE_ONLY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const DATE_TIME_PATTERN = /^(\d{4})-(\d{2})-(\d{2})(?:T| )(\d{2}):(\d{2}):(\d{2})(\.\d{1,3})?(Z|[+-]\d{2}:\d{2})?$/;
+const INTEGER_PATTERN = /^[+-]?\d+$/;
 const MIN_MILLISECONDS_TIMESTAMP = 1000000000000;
 
 function isValidDateParts(year, month, day) {
@@ -49,7 +50,15 @@ export function normalizeValue(value) {
     return new Date(value);
   }
   if (typeof value !== 'string') return value;
-  return parseDateString(value.trim());
+
+  const normalized = value.trim();
+  const parsedDate = parseDateString(normalized);
+  if (parsedDate !== normalized) return parsedDate;
+
+  if (!INTEGER_PATTERN.test(normalized)) return value;
+  const timestamp = Number(normalized);
+  if (!Number.isSafeInteger(timestamp) || Math.abs(timestamp) < MIN_MILLISECONDS_TIMESTAMP) return value;
+  return new Date(timestamp);
 }
 
 export function isValidType(value) {

@@ -14,12 +14,7 @@ const builtinTypes = new Map(types.map((type) => [type.name, type]));
 export function createType(typeName) {
   const isValidType = getType(typeName);
   const builtinType = builtinTypes.get(typeName);
-  return isValidType
-    ? () => new BaseType(typeName, {
-      isValidType,
-      normalizeValue: builtinType?.normalizeValue
-    })
-    : undefined;
+  return isValidType? () => new BaseType(typeName, {isValidType, normalizeValue: builtinType?.normalizeValue}): undefined;
 }
 
 export default types;

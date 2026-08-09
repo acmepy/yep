@@ -8,6 +8,9 @@ test('date accepts Date instances and supported date strings', async () => {
   const timestamp = await schema.validate(1785252600000);
   assert.equal(timestamp.getTime(), 1785252600000);
 
+  const timestampText = await schema.validate('1785252600000');
+  assert.equal(timestampText.getTime(), 1785252600000);
+
   const dateOnly = await schema.validate('2026-07-28');
   assert.equal(dateOnly.getTime(), new Date('2026-07-28T00:00:00.000Z').getTime());
 
@@ -21,7 +24,7 @@ test('date accepts Date instances and supported date strings', async () => {
 test('date rejects unsupported or invalid date strings', async () => {
   const schema = yep.date().title('Fecha');
 
-  for (const value of ['28/07/2026', '2026-02-31', '2026-07-28 25:30:00', '1785252600000']) {
+  for (const value of ['28/07/2026', '2026-02-31', '2026-07-28 25:30:00', '1785252600']) {
     await assert.rejects(
       () => schema.validate(value),
       (error) => {

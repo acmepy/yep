@@ -279,6 +279,11 @@ class Positive extends BaseTest {
   }
 }
 
+function normalizeLimit$1(limit, schema) {
+  if (typeof schema?.options?.normalizeValue !== 'function') return limit;
+  return schema.options.normalizeValue(limit);
+}
+
 class Min extends BaseTest {
   constructor(limit, options = {}) {
     super('min', options);
@@ -289,9 +294,10 @@ class Min extends BaseTest {
     if (value === undefined || value === null)  return null;
 
     const isDateValue = value instanceof Date && !Number.isNaN(value.getTime());
-    const isDateLimit = this.limit instanceof Date && !Number.isNaN(this.limit.getTime());
+    const normalizedLimit = normalizeLimit$1(this.limit, schema);
+    const isDateLimit = normalizedLimit instanceof Date && !Number.isNaN(normalizedLimit.getTime());
     const comparableValue = isDateValue ? value.getTime() : (typeof value === 'string' ? value.length : value);
-    const comparableLimit = isDateLimit ? this.limit.getTime() : this.limit;
+    const comparableLimit = isDateLimit ? normalizedLimit.getTime() : normalizedLimit;
     const isValid = (typeof value === 'string' || typeof value === 'number' || isDateValue) && !Number.isNaN(comparableValue) && comparableValue >= comparableLimit;
 
     if (!isValid) {
@@ -304,6 +310,11 @@ class Min extends BaseTest {
   }
 }
 
+function normalizeLimit(limit, schema) {
+  if (typeof schema?.options?.normalizeValue !== 'function') return limit;
+  return schema.options.normalizeValue(limit);
+}
+
 class Max extends BaseTest {
   constructor(limit, options = {}) {
     super('max', options);
@@ -314,9 +325,10 @@ class Max extends BaseTest {
     if (value === undefined || value === null) return null;
 
     const isDateValue = value instanceof Date && !Number.isNaN(value.getTime());
-    const isDateLimit = this.limit instanceof Date && !Number.isNaN(this.limit.getTime());
+    const normalizedLimit = normalizeLimit(this.limit, schema);
+    const isDateLimit = normalizedLimit instanceof Date && !Number.isNaN(normalizedLimit.getTime());
     const comparableValue = isDateValue ? value.getTime() : (typeof value === 'string' ? value.length : value);
-    const comparableLimit = isDateLimit ? this.limit.getTime() : this.limit;
+    const comparableLimit = isDateLimit ? normalizedLimit.getTime() : normalizedLimit;
     const isValid = (typeof value === 'string' || typeof value === 'number' || isDateValue)
       && !Number.isNaN(comparableValue)
       && comparableValue <= comparableLimit;
@@ -555,14 +567,8 @@ class BaseType {
     const fieldName = this.fieldName || this.name || this.typeName;
     const issues = [];
 
-    if (value === undefined && this.defaultValue !== undefined) {
-      value = this.defaultValue;
-    }
-
-    if (this.options.normalizeValue) {
-      value = this.options.normalizeValue(value);
-    }
-
+    if (value === undefined && this.defaultValue !== undefined) value = this.defaultValue;
+    if (this.options.normalizeValue) value = this.options.normalizeValue(value);
     if (value === undefined) {
       if (this.requiredFlag) {
         const issue = await this.runTests(value, data, { skipTypeCheck: true });
@@ -571,7 +577,6 @@ class BaseType {
         return value;
       }
     }
-
     if (value === null) {
       if (this.nullableFlag) return null;
       issues.push(getMessage('type', { title, typeName: this.typeName }));
@@ -581,7 +586,6 @@ class BaseType {
     }
     const testIssues = await this.runTests(value, data, { skipRequired: value === undefined });
     if (testIssues) issues.push(testIssues.message);
-
     if (issues.length > 0) throw new ValidationError(issues.join(' | '), { [fieldName]: issues.join(' | ') });
     return value;
   }
@@ -620,6 +624,18 @@ var string = /*#__PURE__*/Object.freeze({
 
 const name$5 = 'number';
 
+const NUMBER_PATTERN = /^[+-]?(?:(?:\d+\.?\d*)|(?:\.\d+))(?:e[+-]?\d+)?$/i;
+
+function normalizeValue$3(value) {
+  if (typeof value !== 'string') return value;
+
+  const normalized = value.trim();
+  if (!NUMBER_PATTERN.test(normalized)) return value;
+
+  const numericValue = Number(normalized);
+  return Number.isFinite(numericValue) ? numericValue : value;
+}
+
 function isValidType$5(value) {
   return typeof value === 'number' && !Number.isNaN(value);
 }
@@ -627,10 +643,23 @@ function isValidType$5(value) {
 var number = /*#__PURE__*/Object.freeze({
   __proto__: null,
   isValidType: isValidType$5,
-  name: name$5
+  name: name$5,
+  normalizeValue: normalizeValue$3
 });
 
 const name$4 = 'integer';
+
+const INTEGER_PATTERN$1 = /^[+-]?\d+$/;
+
+function normalizeValue$2(value) {
+  if (typeof value !== 'string') return value;
+
+  const normalized = value.trim();
+  if (!INTEGER_PATTERN$1.test(normalized)) return value;
+
+  const numericValue = Number(normalized);
+  return Number.isSafeInteger(numericValue) ? numericValue : value;
+}
 
 function isValidType$4(value) {
   return Number.isInteger(value);
@@ -639,10 +668,23 @@ function isValidType$4(value) {
 var integer = /*#__PURE__*/Object.freeze({
   __proto__: null,
   isValidType: isValidType$4,
-  name: name$4
+  name: name$4,
+  normalizeValue: normalizeValue$2
 });
 
 const name$3 = 'boolean';
+
+const TRUE_VALUES = new Set(['true', '1', 'yes', 'y', 'si', 'sí', 'on', 'S']);
+const FALSE_VALUES = new Set(['false', '0', 'no', 'n', 'off', 'N']);
+
+function normalizeValue$1(value) {
+  if (typeof value !== 'string') return value;
+
+  const normalized = value.trim().toLowerCase();
+  if (TRUE_VALUES.has(normalized)) return true;
+  if (FALSE_VALUES.has(normalized)) return false;
+  return value;
+}
 
 function isValidType$3(value) {
   return typeof value === 'boolean';
@@ -651,13 +693,15 @@ function isValidType$3(value) {
 var boolean = /*#__PURE__*/Object.freeze({
   __proto__: null,
   isValidType: isValidType$3,
-  name: name$3
+  name: name$3,
+  normalizeValue: normalizeValue$1
 });
 
 const name$2 = 'date';
 
 const DATE_ONLY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const DATE_TIME_PATTERN = /^(\d{4})-(\d{2})-(\d{2})(?:T| )(\d{2}):(\d{2}):(\d{2})(\.\d{1,3})?(Z|[+-]\d{2}:\d{2})?$/;
+const INTEGER_PATTERN = /^[+-]?\d+$/;
 const MIN_MILLISECONDS_TIMESTAMP = 1000000000000;
 
 function isValidDateParts(year, month, day) {
@@ -705,7 +749,15 @@ function normalizeValue(value) {
     return new Date(value);
   }
   if (typeof value !== 'string') return value;
-  return parseDateString(value.trim());
+
+  const normalized = value.trim();
+  const parsedDate = parseDateString(normalized);
+  if (parsedDate !== normalized) return parsedDate;
+
+  if (!INTEGER_PATTERN.test(normalized)) return value;
+  const timestamp = Number(normalized);
+  if (!Number.isSafeInteger(timestamp) || Math.abs(timestamp) < MIN_MILLISECONDS_TIMESTAMP) return value;
+  return new Date(timestamp);
 }
 
 function isValidType$2(value) {
@@ -749,12 +801,7 @@ const builtinTypes = new Map(types.map((type) => [type.name, type]));
 function createType(typeName) {
   const isValidType = getType(typeName);
   const builtinType = builtinTypes.get(typeName);
-  return isValidType
-    ? () => new BaseType(typeName, {
-      isValidType,
-      normalizeValue: builtinType?.normalizeValue
-    })
-    : undefined;
+  return isValidType? () => new BaseType(typeName, {isValidType, normalizeValue: builtinType?.normalizeValue}): undefined;
 }
 
 function createFieldSchema(schema) {

@@ -98,3 +98,74 @@ test('between uses first value as min and second value as max', async () => {
     }
   );
 });
+
+test('min and max normalize numeric string limits for number schemas', async () => {
+  const schema = yep.number().title('Edad').min('10').max('20');
+
+  assert.equal(await schema.validate('15'), 15);
+
+  await assert.rejects(
+    () => schema.validate('9'),
+    (error) => {
+      assert.equal(error.message, 'Edad debe ser mayor o igual a 10');
+      return true;
+    }
+  );
+
+  await assert.rejects(
+    () => schema.validate('21'),
+    (error) => {
+      assert.equal(error.message, 'Edad debe ser menor o igual a 20');
+      return true;
+    }
+  );
+});
+
+test('between normalizes string limits for integer schemas', async () => {
+  const schema = yep.integer().title('Cantidad').between('10', '20');
+
+  for (const value of ['10', '15', '20']) {
+    assert.equal(await schema.validate(value), Number(value));
+  }
+
+  await assert.rejects(
+    () => schema.validate('9'),
+    (error) => {
+      assert.equal(error.message, 'Cantidad debe ser mayor o igual a 10');
+      return true;
+    }
+  );
+
+  await assert.rejects(
+    () => schema.validate('21'),
+    (error) => {
+      assert.equal(error.message, 'Cantidad debe ser menor o igual a 20');
+      return true;
+    }
+  );
+});
+
+test('min and max normalize date string limits for date schemas', async () => {
+  const schema = yep.date().title('Fecha').min('2024-01-01').max('2024-01-31');
+
+  assert.equal(
+    (await schema.validate('2024-01-15')).getTime(),
+    new Date('2024-01-15T00:00:00.000Z').getTime()
+  );
+
+  await assert.rejects(
+    () => schema.validate('2023-12-31'),
+    (error) => {
+      assert.equal(error.message, 'Fecha debe ser mayor o igual a 2024-01-01');
+      return true;
+    }
+  );
+
+  await assert.rejects(
+    () => schema.validate('2024-02-01'),
+    (error) => {
+      assert.equal(error.message, 'Fecha debe ser menor o igual a 2024-01-31');
+      return true;
+    }
+  );
+});

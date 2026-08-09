@@ -5,11 +5,11 @@ import yep from '../src/index.js';
 test('integer accepts only integer numbers', async () => {
   const schema = yep.integer().title('Cantidad');
 
-  for (const value of [0, 1, -10, Number.MAX_SAFE_INTEGER]) {
-    assert.equal(await schema.validate(value), value);
+  for (const value of [0, 1, -10, Number.MAX_SAFE_INTEGER, '10', ' -7 ']) {
+    assert.equal(await schema.validate(value), Number(value));
   }
 
-  for (const value of [1.5, NaN, Infinity, '1']) {
+  for (const value of [1.5, NaN, Infinity, '1.5', 'x', '']) {
     await assert.rejects(
       () => schema.validate(value),
       (error) => {

@@ -1,6 +1,11 @@
 import BaseTest from '../core/BaseTest.js';
 import { getMessage } from '../errors/messages.js';
 
+function normalizeLimit(limit, schema) {
+  if (typeof schema?.options?.normalizeValue !== 'function') return limit;
+  return schema.options.normalizeValue(limit);
+}
+
 export class Min extends BaseTest {
   constructor(limit, options = {}) {
     super('min', options);
@@ -11,9 +16,10 @@ export class Min extends BaseTest {
     if (value === undefined || value === null)  return null;
 
     const isDateValue = value instanceof Date && !Number.isNaN(value.getTime());
-    const isDateLimit = this.limit instanceof Date && !Number.isNaN(this.limit.getTime());
+    const normalizedLimit = normalizeLimit(this.limit, schema);
+    const isDateLimit = normalizedLimit instanceof Date && !Number.isNaN(normalizedLimit.getTime());
     const comparableValue = isDateValue ? value.getTime() : (typeof value === 'string' ? value.length : value);
-    const comparableLimit = isDateLimit ? this.limit.getTime() : this.limit;
+    const comparableLimit = isDateLimit ? normalizedLimit.getTime() : normalizedLimit;
     const isValid = (typeof value === 'string' || typeof value === 'number' || isDateValue) && !Number.isNaN(comparableValue) && comparableValue >= comparableLimit;
 
     if (!isValid) {

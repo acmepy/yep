@@ -10,4 +10,5 @@ import './jsonSchema.test.js';
 import './positive.test.js';
 import './minMax.test.js';
 import './integer.test.js';
+import './boolean.test.js';
 import './date.test.js';
