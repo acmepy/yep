@@ -1,5 +1,5 @@
-import {BaseTest} from '../core/index.js';
-import { getMessage } from '../errors/index.js';
+import BaseTest from '../core/base-test.js';
+import { getMessage } from '../errors/messages.js';
 
 export class In extends BaseTest {
   static configure(schema, values) {

@@ -1,6 +1,6 @@
 import { getMessage, ValidationError } from '../errors/index.js';
-import { Required as RequiredTest } from '../tests/index.js';
-import { Custom as CustomTest } from '../tests/index.js';
+import { Required as RequiredTest } from '../tests/required.js';
+import { Custom as CustomTest } from '../tests/custom.js';
 import { toJsonSchema } from '../json-schema/to-json-schema.js';
 
 export default class BaseType {

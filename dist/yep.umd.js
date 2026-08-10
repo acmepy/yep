@@ -4,24 +4,16 @@
   (global = typeof globalThis !== 'undefined' ? globalThis : global || self, global.yep = factory());
 })(this, (function () { 'use strict';
 
-  class ValidationError extends Error {
-    constructor(message, errors = {}) {
-      super(message);
-      this.name = 'ValidationError';
-      this.status = 400;
-      this.code = 'VALIDATION_ERROR';
-      this.message = message;
-      this.errors = errors;
+  class BaseTest {
+    static schemaMethod = true;
+
+    constructor(name, options = {}) {
+      this.name = name;
+      this.options = options;
     }
 
-    toJSON() {
-      return {
-        name: this.name,
-        status: this.status,
-        code: this.code,
-        message: this.message,
-        errors: this.errors
-      };
+    async run(value, schema, data = {}) {
+      return null;
     }
   }
 
@@ -59,16 +51,24 @@
     return formatter(params);
   }
 
-  class BaseTest {
-    static schemaMethod = true;
-
-    constructor(name, options = {}) {
-      this.name = name;
-      this.options = options;
+  class ValidationError extends Error {
+    constructor(message, errors = {}) {
+      super(message);
+      this.name = 'ValidationError';
+      this.status = 400;
+      this.code = 'VALIDATION_ERROR';
+      this.message = message;
+      this.errors = errors;
     }
 
-    async run(value, schema, data = {}) {
-      return null;
+    toJSON() {
+      return {
+        name: this.name,
+        status: this.status,
+        code: this.code,
+        message: this.message,
+        errors: this.errors
+      };
     }
   }
 
@@ -87,6 +87,181 @@
         return { message: getMessage('required', { title }), fieldName: schema?.fieldName || schema?.name || schema?.typeName };
       }
       return null;
+    }
+  }
+
+  const registry = {
+    types: new Map(),
+    tests: new Map()
+  };
+
+  function registerType(name, isValidType) {
+    registry.types.set(name, isValidType);
+  }
+
+  function registerTest(name, fn, options = {}) {
+    registry.tests.set(name, { fn, options });
+  }
+
+  function getType(name) {
+    return registry.types.get(name);
+  }
+
+  function getTest(name) {
+    return registry.tests.get(name);
+  }
+
+  class Custom extends BaseTest {
+    static schemaMethod = false;
+
+    constructor(name, fn, options = {}) {
+      super(name, options);
+      this.fn = fn;
+    }
+
+    async run(value, schema, data = {}) {
+      const registered = getTest(this.name);
+      if (!registered && !this.fn) return null;
+
+      const fn = this.fn || registered?.fn;
+      if (!fn)  return null;
+
+      const ok = await fn(value, schema?.fieldName || schema?.name || schema?.typeName, data, this.options);
+      if (!ok) {
+        const title = schema?.getLabel?.() || this.options.title || this.name;
+        return { message: this.options.message?.({ title }) || getMessage('custom', { title }), fieldName: schema?.fieldName || schema?.name || schema?.typeName };
+      }
+      return null;
+    }
+  }
+
+  function toJsonSchema(schema) {
+    if (!schema) {
+      return {};
+    }
+
+    if (schema.shapeDefinition) {
+      const jsonSchema = {
+        type: 'object',
+        properties: Object.fromEntries(
+          Object.entries(schema.shapeDefinition).map(([key, value]) => [key, toJsonSchema(value)])
+        )
+      };
+      const required = Object.entries(schema.shapeDefinition)
+        .filter(([, value]) => value?.requiredFlag)
+        .map(([key]) => key);
+      if (required.length > 0) {
+        jsonSchema.required = required;
+      }
+      return jsonSchema;
+    }
+
+    const jsonSchema = {
+      type: schema.typeName
+    };
+    if (schema.nullableFlag) jsonSchema.nullable = true;
+    if (schema.titleText) jsonSchema.title = schema.titleText;
+    if (schema.defaultValue !== undefined) jsonSchema.default = schema.defaultValue;
+    if (schema.oneOfValues) jsonSchema.oneOf = schema.oneOfValues;
+    if (schema.notOneOfValues) jsonSchema.not = { enum: schema.notOneOfValues };
+    if (schema.patternValue) jsonSchema.pattern = schema.patternValue.source;
+    if (schema.tests?.some((test) => test.name === 'email')) jsonSchema.format = 'email';
+
+    const minTest = schema.tests?.find((test) => test.name === 'min');
+    const maxTest = schema.tests?.find((test) => test.name === 'max');
+    const hasPositiveTest = schema.tests?.some((test) => test.name === 'positive');
+    if (schema.typeName === 'string') {
+      if (minTest) jsonSchema.minLength = minTest.limit;
+      if (maxTest) jsonSchema.maxLength = maxTest.limit;
+    } else {
+      if (minTest) jsonSchema.min = minTest.limit;
+      if (maxTest) jsonSchema.max = maxTest.limit;
+    }
+    if (hasPositiveTest) jsonSchema.positive = true;
+    return jsonSchema;
+  }
+
+  class BaseType {
+    constructor(typeName, options = {}) {
+      this.typeName = typeName;
+      this.titleText = '';
+      this.fieldName = '';
+      this.requiredFlag = false;
+      this.nullableFlag = false;
+      this.defaultValue = undefined;
+      this.oneOfValues = undefined;
+      this.notOneOfValues = undefined;
+      this.patternValue = undefined;
+      this.customTests = [];
+      this.tests = [];
+      this.options = options;
+    }
+
+    title(title) {
+      this.titleText = title;
+      return this;
+    }
+
+    default(value) {
+      this.defaultValue = value;
+      return this;
+    }
+
+    addTest(name, fn, options = {}) {
+      this.customTests.push({ name, fn, options });
+      this.tests.push(new Custom(name, fn, options));
+      return this;
+    }
+
+    getLabel() {
+      return this.titleText || this.fieldName || this.typeName;
+    }
+
+    async validate(value, data = {}) {
+      const title = this.getLabel();
+      const fieldName = this.fieldName || this.name || this.typeName;
+      const issues = [];
+
+      if (value === undefined && this.defaultValue !== undefined) value = this.defaultValue;
+      if (this.options.normalizeValue) value = this.options.normalizeValue(value);
+      if (value === undefined) {
+        if (this.requiredFlag) {
+          const issue = await this.runTests(value, data, { skipTypeCheck: true });
+          if (issue) issues.push(issue.message);
+        } else {
+          return value;
+        }
+      }
+      if (value === null) {
+        if (this.nullableFlag) return null;
+        issues.push(getMessage('type', { title, typeName: this.typeName }));
+      }
+      if (value !== undefined && value !== null && !this.isValidType(value)) {
+        issues.push(getMessage('type', { title, typeName: this.typeName }));
+      }
+      const testIssues = await this.runTests(value, data, { skipRequired: value === undefined });
+      if (testIssues) issues.push(testIssues.message);
+      if (issues.length > 0) throw new ValidationError(issues.join(' | '), { [fieldName]: issues.join(' | ') });
+      return value;
+    }
+
+    async runTests(value, data = {}, options = {}) {
+      const results = [];
+      for (const test of this.tests) {
+        if (options.skipRequired && test instanceof Required) continue;
+        const result = await test.run(value, this, data);
+        if (result) results.push(result);
+      }
+      if (results.length === 0) return null;
+      return { message: results.map((item) => item.message).join(' | '), fieldName: results[0].fieldName };
+    }
+
+    isValidType(value) {
+      return this.options.isValidType ? this.options.isValidType(value) : true;
+    }
+
+    toJsonSchema() {
+      return toJsonSchema(this);
     }
   }
 
@@ -195,51 +370,6 @@
       if (!hasAny) {
         const titles = this.fields.map((field) => schema?.shapeDefinition?.[field]?.getLabel?.() || field);
         return { message: getMessage('requiredOneOf', { titles }), fieldName: this.fields[0], fieldNames: this.fields };
-      }
-      return null;
-    }
-  }
-
-  const registry = {
-    types: new Map(),
-    tests: new Map()
-  };
-
-  function registerType(name, isValidType) {
-    registry.types.set(name, isValidType);
-  }
-
-  function registerTest(name, fn, options = {}) {
-    registry.tests.set(name, { fn, options });
-  }
-
-  function getType(name) {
-    return registry.types.get(name);
-  }
-
-  function getTest(name) {
-    return registry.tests.get(name);
-  }
-
-  class Custom extends BaseTest {
-    static schemaMethod = false;
-
-    constructor(name, fn, options = {}) {
-      super(name, options);
-      this.fn = fn;
-    }
-
-    async run(value, schema, data = {}) {
-      const registered = getTest(this.name);
-      if (!registered && !this.fn) return null;
-
-      const fn = this.fn || registered?.fn;
-      if (!fn)  return null;
-
-      const ok = await fn(value, schema?.fieldName || schema?.name || schema?.typeName, data, this.options);
-      if (!ok) {
-        const title = schema?.getLabel?.() || this.options.title || this.name;
-        return { message: this.options.message?.({ title }) || getMessage('custom', { title }), fieldName: schema?.fieldName || schema?.name || schema?.typeName };
       }
       return null;
     }
@@ -381,52 +511,6 @@
     RequiredOneOf: RequiredOneOf
   });
 
-  function toJsonSchema(schema) {
-    if (!schema) {
-      return {};
-    }
-
-    if (schema.shapeDefinition) {
-      const jsonSchema = {
-        type: 'object',
-        properties: Object.fromEntries(
-          Object.entries(schema.shapeDefinition).map(([key, value]) => [key, toJsonSchema(value)])
-        )
-      };
-      const required = Object.entries(schema.shapeDefinition)
-        .filter(([, value]) => value?.requiredFlag)
-        .map(([key]) => key);
-      if (required.length > 0) {
-        jsonSchema.required = required;
-      }
-      return jsonSchema;
-    }
-
-    const jsonSchema = {
-      type: schema.typeName
-    };
-    if (schema.nullableFlag) jsonSchema.nullable = true;
-    if (schema.titleText) jsonSchema.title = schema.titleText;
-    if (schema.defaultValue !== undefined) jsonSchema.default = schema.defaultValue;
-    if (schema.oneOfValues) jsonSchema.oneOf = schema.oneOfValues;
-    if (schema.notOneOfValues) jsonSchema.not = { enum: schema.notOneOfValues };
-    if (schema.patternValue) jsonSchema.pattern = schema.patternValue.source;
-    if (schema.tests?.some((test) => test.name === 'email')) jsonSchema.format = 'email';
-
-    const minTest = schema.tests?.find((test) => test.name === 'min');
-    const maxTest = schema.tests?.find((test) => test.name === 'max');
-    const hasPositiveTest = schema.tests?.some((test) => test.name === 'positive');
-    if (schema.typeName === 'string') {
-      if (minTest) jsonSchema.minLength = minTest.limit;
-      if (maxTest) jsonSchema.maxLength = maxTest.limit;
-    } else {
-      if (minTest) jsonSchema.min = minTest.limit;
-      if (maxTest) jsonSchema.max = maxTest.limit;
-    }
-    if (hasPositiveTest) jsonSchema.positive = true;
-    return jsonSchema;
-  }
-
   function humanizeLabel(value) {
     return String(value)
       .replace(/([a-z])([A-Z])/g, '$1 $2')
@@ -534,90 +618,6 @@
         }
         throw new ValidationError(error.message, errors);
       }
-    }
-
-    toJsonSchema() {
-      return toJsonSchema(this);
-    }
-  }
-
-  class BaseType {
-    constructor(typeName, options = {}) {
-      this.typeName = typeName;
-      this.titleText = '';
-      this.fieldName = '';
-      this.requiredFlag = false;
-      this.nullableFlag = false;
-      this.defaultValue = undefined;
-      this.oneOfValues = undefined;
-      this.notOneOfValues = undefined;
-      this.patternValue = undefined;
-      this.customTests = [];
-      this.tests = [];
-      this.options = options;
-    }
-
-    title(title) {
-      this.titleText = title;
-      return this;
-    }
-
-    default(value) {
-      this.defaultValue = value;
-      return this;
-    }
-
-    addTest(name, fn, options = {}) {
-      this.customTests.push({ name, fn, options });
-      this.tests.push(new Custom(name, fn, options));
-      return this;
-    }
-
-    getLabel() {
-      return this.titleText || this.fieldName || this.typeName;
-    }
-
-    async validate(value, data = {}) {
-      const title = this.getLabel();
-      const fieldName = this.fieldName || this.name || this.typeName;
-      const issues = [];
-
-      if (value === undefined && this.defaultValue !== undefined) value = this.defaultValue;
-      if (this.options.normalizeValue) value = this.options.normalizeValue(value);
-      if (value === undefined) {
-        if (this.requiredFlag) {
-          const issue = await this.runTests(value, data, { skipTypeCheck: true });
-          if (issue) issues.push(issue.message);
-        } else {
-          return value;
-        }
-      }
-      if (value === null) {
-        if (this.nullableFlag) return null;
-        issues.push(getMessage('type', { title, typeName: this.typeName }));
-      }
-      if (value !== undefined && value !== null && !this.isValidType(value)) {
-        issues.push(getMessage('type', { title, typeName: this.typeName }));
-      }
-      const testIssues = await this.runTests(value, data, { skipRequired: value === undefined });
-      if (testIssues) issues.push(testIssues.message);
-      if (issues.length > 0) throw new ValidationError(issues.join(' | '), { [fieldName]: issues.join(' | ') });
-      return value;
-    }
-
-    async runTests(value, data = {}, options = {}) {
-      const results = [];
-      for (const test of this.tests) {
-        if (options.skipRequired && test instanceof Required) continue;
-        const result = await test.run(value, this, data);
-        if (result) results.push(result);
-      }
-      if (results.length === 0) return null;
-      return { message: results.map((item) => item.message).join(' | '), fieldName: results[0].fieldName };
-    }
-
-    isValidType(value) {
-      return this.options.isValidType ? this.options.isValidType(value) : true;
     }
 
     toJsonSchema() {

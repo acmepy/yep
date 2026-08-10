@@ -1,4 +1,5 @@
-import {BaseTest, getTest} from '../core/index.js';
+import BaseTest from '../core/base-test.js';
+import { getTest } from '../core/registry.js';
 import { getMessage } from '../errors/index.js';
 
 export class Custom extends BaseTest {

@@ -1,4 +1,4 @@
-import {BaseTest} from '../core/index.js';
+import BaseTest from '../core/base-test.js';
 import { getMessage } from '../errors/index.js';
 
 export class Positive extends BaseTest {

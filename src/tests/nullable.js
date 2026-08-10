@@ -1,4 +1,4 @@
-import {BaseTest} from '../core/index.js';
+import BaseTest from '../core/base-test.js';
 
 export class Nullable extends BaseTest {
   static configure(schema) {
