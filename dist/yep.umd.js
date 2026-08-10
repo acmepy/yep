@@ -403,16 +403,27 @@
     }
 
     const jsonSchema = {
-      type: schema.nullableFlag
-        ? [schema.typeName, 'null']
-        : schema.typeName
+      type: schema.typeName
     };
+    if (schema.nullableFlag) jsonSchema.nullable = true;
     if (schema.titleText) jsonSchema.title = schema.titleText;
     if (schema.defaultValue !== undefined) jsonSchema.default = schema.defaultValue;
     if (schema.oneOfValues) jsonSchema.oneOf = schema.oneOfValues;
     if (schema.notOneOfValues) jsonSchema.not = { enum: schema.notOneOfValues };
     if (schema.patternValue) jsonSchema.pattern = schema.patternValue.source;
     if (schema.tests?.some((test) => test.name === 'email')) jsonSchema.format = 'email';
+
+    const minTest = schema.tests?.find((test) => test.name === 'min');
+    const maxTest = schema.tests?.find((test) => test.name === 'max');
+    const hasPositiveTest = schema.tests?.some((test) => test.name === 'positive');
+    if (schema.typeName === 'string') {
+      if (minTest) jsonSchema.minLength = minTest.limit;
+      if (maxTest) jsonSchema.maxLength = maxTest.limit;
+    } else {
+      if (minTest) jsonSchema.min = minTest.limit;
+      if (maxTest) jsonSchema.max = maxTest.limit;
+    }
+    if (hasPositiveTest) jsonSchema.positive = true;
     return jsonSchema;
   }
 
@@ -810,12 +821,13 @@
 
   function createFieldSchema(schema) {
     const declaredTypes = Array.isArray(schema.type) ? schema.type : [schema.type];
-    const typeName = declaredTypes.find((type) => type !== 'null') || 'string';
+    const declaredTypeName = declaredTypes.find((type) => type !== 'null') || 'string';
+    const typeName = declaredTypeName === 'decimal' ? 'number' : declaredTypeName;
     const type = createType(typeName) || createType('string');
     const instance = type();
 
     if (schema.title) instance.title(schema.title);
-    if (declaredTypes.includes('null')) instance.nullable();
+    if (declaredTypes.includes('null') || schema.nullable === true) instance.nullable();
     if (Object.hasOwn(schema, 'default')) instance.default(schema.default);
     if (schema.oneOf) {
       instance.oneOf(schema.oneOf);
@@ -825,6 +837,11 @@
     if (schema.not?.enum) instance.notOneOf(schema.not.enum);
     if (schema.pattern) instance.pattern(new RegExp(schema.pattern));
     if (schema.format === 'email') instance.email();
+    if (Object.hasOwn(schema, 'minLength')) instance.min(schema.minLength);
+    if (Object.hasOwn(schema, 'maxLength')) instance.max(schema.maxLength);
+    if (Object.hasOwn(schema, 'min')) instance.min(schema.min);
+    if (Object.hasOwn(schema, 'max')) instance.max(schema.max);
+    if (schema.positive) instance.positive();
     return instance;
   }
 
@@ -864,6 +881,9 @@
     },
     objectType() {
       return createType('object')();
+    },
+    decimal() {
+      return createType('number')();
     },
     addTest(name, fn, options = {}) {
       registerTest(name, fn, options);

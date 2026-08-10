@@ -54,6 +54,7 @@ Todas las validaciones son asincronas. Usa siempre `await` con `validate` y `val
 | --- | --- |
 | `yep.string()` | cadenas de texto |
 | `yep.number()` | numeros, excepto `NaN` |
+| `yep.decimal()` | alias de `yep.number()` |
 | `yep.integer()` | numeros enteros |
 | `yep.boolean()` | booleanos |
 | `yep.date()` | instancias validas de `Date`, textos de fecha soportados o timestamps numericos en milisegundos |
@@ -254,6 +255,7 @@ La conversion soporta `type`, `title`, `properties`, `required`, tipos anulables
 yep.object(definition)
 yep.string()
 yep.number()
+yep.decimal()
 yep.integer()
 yep.boolean()
 yep.date()

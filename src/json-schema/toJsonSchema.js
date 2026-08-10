@@ -20,16 +20,27 @@ export function toJsonSchema(schema) {
   }
 
   const jsonSchema = {
-    type: schema.nullableFlag
-      ? [schema.typeName, 'null']
-      : schema.typeName
+    type: schema.typeName
   };
+  if (schema.nullableFlag) jsonSchema.nullable = true;
   if (schema.titleText) jsonSchema.title = schema.titleText;
   if (schema.defaultValue !== undefined) jsonSchema.default = schema.defaultValue;
   if (schema.oneOfValues) jsonSchema.oneOf = schema.oneOfValues;
   if (schema.notOneOfValues) jsonSchema.not = { enum: schema.notOneOfValues };
   if (schema.patternValue) jsonSchema.pattern = schema.patternValue.source;
   if (schema.tests?.some((test) => test.name === 'email')) jsonSchema.format = 'email';
+
+  const minTest = schema.tests?.find((test) => test.name === 'min');
+  const maxTest = schema.tests?.find((test) => test.name === 'max');
+  const hasPositiveTest = schema.tests?.some((test) => test.name === 'positive');
+  if (schema.typeName === 'string') {
+    if (minTest) jsonSchema.minLength = minTest.limit;
+    if (maxTest) jsonSchema.maxLength = maxTest.limit;
+  } else {
+    if (minTest) jsonSchema.min = minTest.limit;
+    if (maxTest) jsonSchema.max = maxTest.limit;
+  }
+  if (hasPositiveTest) jsonSchema.positive = true;
   return jsonSchema;
 }
 

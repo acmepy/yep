@@ -24,6 +24,9 @@ const yep = {
   objectType() {
     return createType('object')();
   },
+  decimal() {
+    return createType('number')();
+  },
   addTest(name, fn, options = {}) {
     registerTest(name, fn, options);
     const prototype = Object.getPrototypeOf(this.string());

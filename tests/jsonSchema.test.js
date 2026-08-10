@@ -14,12 +14,27 @@ test('toJsonSchema exports supported validation rules', () => {
     type: 'object',
     properties: {
       name: { type: 'string', title: 'Nombre', default: 'Ana' },
-      email: { type: ['string', 'null'], format: 'email' },
+      email: { type: 'string', nullable: true, format: 'email' },
       status: { type: 'string', oneOf: ['A', 'I'], not: { enum: ['X'] } },
       code: { type: 'string', pattern: '^ABC' }
     },
     required: ['name']
   });
+});
+
+test('fromJsonSchema imports nullable keyword and nullable type arrays', async () => {
+  const keywordSchema = yep.fromJsonSchema({
+    type: 'string',
+    nullable: true
+  });
+  const arraySchema = yep.fromJsonSchema({
+    type: ['string', 'null']
+  });
+
+  assert.equal(await keywordSchema.validate(null), null);
+  assert.equal(await keywordSchema.validate('hola'), 'hola');
+  assert.equal(await arraySchema.validate(null), null);
+  assert.equal(await arraySchema.validate('hola'), 'hola');
 });
 
 test('fromJsonSchema imports supported validation rules', async () => {
@@ -41,6 +56,69 @@ test('fromJsonSchema imports supported validation rules', async () => {
 
   const result = await schema.validate({ code: 'invalid' }, { safe: true });
   assert.match(result.errors.code, /formato esperado/);
+});
+
+test('toJsonSchema exports range and positive validation rules', () => {
+  const schema = yep.object({
+    name: yep.string().title('Nombre').min(3).max(20),
+    age: yep.integer().title('Edad').between(18, 65),
+    amount: yep.number().title('Monto').positive(),
+    createdAt: yep.date().title('Creado').min(new Date('2024-01-01T00:00:00.000Z')).max(new Date('2024-01-31T00:00:00.000Z'))
+  });
+
+  assert.deepEqual(schema.toJsonSchema(), {
+    type: 'object',
+    properties: {
+      name: { type: 'string', title: 'Nombre', minLength: 3, maxLength: 20 },
+      age: { type: 'integer', title: 'Edad', min: 18, max: 65 },
+      amount: { type: 'number', title: 'Monto', positive:true },
+      createdAt: {
+        type: 'date',
+        title: 'Creado',
+        min: new Date('2024-01-01T00:00:00.000Z'),
+        max: new Date('2024-01-31T00:00:00.000Z')
+      }
+    }
+  });
+});
+
+test('fromJsonSchema imports range and positive validation rules', async () => {
+  const schema = yep.fromJsonSchema({
+    type: 'object',
+    properties: {
+      name: { type: 'string', title: 'Nombre', minLength: 3, maxLength: 20 },
+      age: { type: 'integer', title: 'Edad', min: '18', max: '65' },
+      amount: { type: 'number', title: 'Monto', positive: true },
+      createdAt: { type: 'date', title: 'Creado', min: '2024-01-01', max: '2024-01-31' }
+    }
+  });
+
+  assert.deepEqual(
+    await schema.validate({
+      name: 'Ana',
+      age: '30',
+      amount: '10.5',
+      createdAt: '2024-01-15'
+    }),
+    {
+      name: 'Ana',
+      age: 30,
+      amount: 10.5,
+      createdAt: new Date('2024-01-15T00:00:00.000Z')
+    }
+  );
+
+  const result = await schema.validate({
+    name: 'Al',
+    age: '70',
+    amount: '0',
+    createdAt: '2024-02-01'
+  }, { safe: true });
+
+  assert.equal(result.errors.name, 'Nombre debe tener al menos 3 caracteres');
+  assert.equal(result.errors.age, 'Edad debe ser menor o igual a 65');
+  assert.equal(result.errors.amount, 'Monto debe ser un número mayor a 0');
+  assert.equal(result.errors.createdAt, 'Creado debe ser menor o igual a 2024-01-31');
 });
 
 

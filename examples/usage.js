@@ -3,6 +3,7 @@ import yep from 'yep';
 const schema = yep.object().shape({
   nombre: yep.string().title('Nombre').required().min(5).max(20),
   edad: yep.number().title('Edad').required().positive().min(10).max(50),
+  precio: yep.decimal().title('Precio').positive().max('999.99'),
   cantidad: yep.integer().title('Cantidad').required().min(1).max(10),
   activo: yep.boolean().title('Activo').default(true),
   fechaNacimiento: yep.date().title('Fecha de nacimiento').nullable(),
@@ -47,6 +48,7 @@ console.log(8.6, await schema.validateAt('edad', { edad: '10.5' }));
 console.log(8.7, await schema.validateAt('cantidad', { cantidad: '10' }));
 console.log(8.8, await schema.validateAt('activo', { activo: 'si' }));
 console.log(8.9, await schema.validateAt('fechaNacimiento', { fechaNacimiento: '1785252600000' }));
+console.log('8.9.1', await schema.validateAt('precio', { precio: '19.99' }));
 console.log('8.10', await schema.validateAt('prioridad', { prioridad: '3' }));
 console.log('8.11', await schema.validateAt('prioridad', { prioridad: '6' }, { safe: true }));
 console.log('8.12', await schema.validateAt('rol', { rol: 'admin' }));

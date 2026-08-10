@@ -97,6 +97,7 @@ export interface Yep {
   object<TShape extends SchemaShape = SchemaShape>(definition?: TShape): ObjectSchema<TShape>;
   string(): BaseSchema<string>;
   number(): BaseSchema<number>;
+  decimal(): BaseSchema<number>;
   integer(): BaseSchema<number>;
   boolean(): BaseSchema<boolean>;
   date(): BaseSchema<Date>;
