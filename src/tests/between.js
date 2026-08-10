@@ -1,4 +1,4 @@
-import BaseTest from '../core/BaseTest.js';
+import {BaseTest} from '../core/index.js';
 
 export class Between extends BaseTest {
   static configure(schema, min, max, options = {}) {

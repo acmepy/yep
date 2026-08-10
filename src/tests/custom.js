@@ -1,6 +1,5 @@
-import BaseTest from '../core/BaseTest.js';
-import { getMessage } from '../errors/messages.js';
-import { getTest } from '../core/registry.js';
+import {BaseTest, getTest} from '../core/index.js';
+import { getMessage } from '../errors/index.js';
 
 export class Custom extends BaseTest {
   static schemaMethod = false;

@@ -1,5 +1,5 @@
-import BaseTest from '../core/BaseTest.js';
-import { getMessage } from '../errors/messages.js';
+import {BaseTest} from '../core/index.js';
+import { getMessage } from '../errors/index.js';
 
 function normalizeLimit(limit, schema) {
   if (typeof schema?.options?.normalizeValue !== 'function') return limit;

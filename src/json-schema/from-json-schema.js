@@ -1,5 +1,5 @@
 import { createType } from '../types/index.js';
-import ObjectSchema from '../core/ObjectSchema.js';
+import ObjectSchema from '../core/object-schema.js';
 
 function createFieldSchema(schema) {
   const declaredTypes = Array.isArray(schema.type) ? schema.type : [schema.type];

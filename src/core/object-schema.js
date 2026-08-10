@@ -1,7 +1,6 @@
-import ValidationError from '../errors/ValidationError.js';
-import { getMessage } from '../errors/messages.js';
+import { getMessage, ValidationError } from '../errors/index.js';
 import { RequiredOneOf as RequiredOneOfTest } from '../tests/index.js';
-import { toJsonSchema } from '../json-schema/toJsonSchema.js';
+import { toJsonSchema } from '../json-schema/to-json-schema.js';
 
 function humanizeLabel(value) {
   return String(value)
