@@ -1,5 +1,5 @@
-import BaseTest from '../core/BaseTest.js';
-import { getMessage } from '../errors/messages.js';
+import BaseTest from '../core/base-test.js';
+import { getMessage } from '../errors/index.js';
 
 export class Pattern extends BaseTest {
   static aliases = ['regexp', 'matches'];

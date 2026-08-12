@@ -1,10 +1,10 @@
 export { Required } from './required.js';
 export { Nullable } from './nullable.js';
-export { OneOf } from './oneOf.js';
-export { NotOneOf } from './notOneOf.js';
+export { OneOf } from './one-of.js';
+export { NotOneOf } from './not-one-of.js';
 export { Pattern, Regexp } from './regexp.js';
 export { In } from './in.js';
-export { RequiredOneOf } from './requiredOneOf.js';
+export { RequiredOneOf } from './required-one-of.js';
 export { Custom } from './custom.js';
 export { Email } from './email.js';
 export { Positive } from './positive.js';

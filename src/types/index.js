@@ -5,8 +5,7 @@ import * as boolean from './boolean.js';
 import * as date from './date.js';
 import * as object from './object.js';
 import * as array from './array.js';
-import { getType } from '../core/registry.js';
-import BaseType from '../core/BaseType.js';
+import { BaseType, getType } from '../core/index.js';
 
 const types = [string, number, integer, boolean, date, object, array];
 const builtinTypes = new Map(types.map((type) => [type.name, type]));

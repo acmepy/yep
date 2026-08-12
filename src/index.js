@@ -1,11 +1,8 @@
-import ObjectSchema from './core/ObjectSchema.js';
-import BaseType from './core/BaseType.js';
-import BaseTest from './core/BaseTest.js';
-import { registerType, registerTest } from './core/registry.js';
+import {BaseType, BaseTest, registerType, registerTest, ObjectSchema} from './core/index.js';
 import types, { createType } from './types/index.js';
 import * as tests from './tests/index.js';
-import { fromJsonSchema } from './json-schema/fromJsonSchema.js';
-import { toJsonSchema } from './json-schema/toJsonSchema.js';
+import { fromJsonSchema } from './json-schema/from-json-schema.js';
+import { toJsonSchema } from './json-schema/to-json-schema.js';
 
 function createSchema(definition) {
   if (definition && typeof definition === 'object' && !Array.isArray(definition)) {

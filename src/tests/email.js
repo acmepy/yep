@@ -1,4 +1,4 @@
-import BaseTest from '../core/BaseTest.js';
+import BaseTest from '../core/base-test.js';
 import { getMessage } from '../errors/messages.js';
 
 export class Email extends BaseTest {
