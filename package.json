@@ -1,6 +1,6 @@
 {
   "name": "yep",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "description": "Librería de validación asíncrona para JavaScript.",
   "type": "module",
   "source": "./src/index.js",
@@ -26,7 +26,11 @@
     "build": "rollup -c",
     "dev": "rollup -c -w",
     "prepack": "npm run build",
-    "test": "node --test tests/index.js",
+
+    "test": "node --test tests/*.test.js",
+    "test:coverage": "node --test --experimental-test-coverage tests/*.test.js",
+    "test:watch": "node --test --watch tests/*.test.js",
+
     "usage": "cd ./examples && node usage.js"
   },
   "devDependencies": {
