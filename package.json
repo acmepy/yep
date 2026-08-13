@@ -1,19 +1,25 @@
 {
   "name": "yep",
-  "version": "1.4.5",
+  "version": "1.4.6",
   "description": "Librería de validación asíncrona para JavaScript.",
   "type": "module",
   "source": "./src/index.js",
-  "main": "./dist/yep.cjs",
+  "main": "./dist/yep.js",
   "module": "./dist/yep.js",
   "browser": "./dist/yep.umd.js",
+  "unpkg": "./dist/yep.umd.min.js",
+  "jsdelivr": "./dist/yep.umd.min.js",
   "types": "./types/index.d.ts",
   "exports": {
     ".": {
       "types": "./types/index.d.ts",
       "import": "./dist/yep.js",
-      "require": "./dist/yep.cjs",
       "default": "./dist/yep.js"
+    },
+    "./min": {
+      "types": "./types/index.d.ts",
+      "import": "./dist/yep.min.js",
+      "default": "./dist/yep.min.js"
     }
   },
   "files": [
@@ -37,6 +43,7 @@
     "usage": "cd ./examples && node usage.js"
   },
   "devDependencies": {
+    "@rollup/plugin-terser": "^1.0.0",
     "eslint": "^10.7.0",
     "rollup": "^4.46.2"
   }

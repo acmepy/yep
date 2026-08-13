@@ -2,7 +2,7 @@
 
 Yep es una libreria pequena de validacion asincrona para JavaScript moderno. Esta inspirada en Yup y ofrece una API encadenable, sin dependencias de ejecucion, para definir esquemas, validar objetos y convertir un subconjunto de JSON Schema.
 
-Estado actual: version `1.3.4`, distribuida como modulo ES (`"type": "module"`) con bundles CJS, ESM y UMD en `dist`, mas tipos TypeScript incluidos.
+Estado actual: version `1.3.4`, distribuida como modulo ES (`"type": "module"`) con bundles ESM, UMD y UMD minificado en `dist`, mas tipos TypeScript incluidos.
 
 ## Instalacion
 
@@ -15,6 +15,18 @@ import yep from 'yep';
 ```
 
 El paquete publicado incluye los bundles de `dist`, las definiciones de `types`, `package.json` y este README. Si instalas directo desde GitHub, npm trabaja con el repositorio fuente y puede descargar archivos adicionales utiles solo para desarrollo.
+
+Para navegador o CDN tambien esta disponible el bundle minificado:
+
+```html
+<script src="https://unpkg.com/yep/dist/yep.umd.min.js"></script>
+```
+
+Para importar la version ESM minificada:
+
+```js
+import yep from 'yep/min';
+```
 
 ## Uso rapido
 
@@ -287,6 +299,8 @@ Genera los bundles con Rollup:
 ```bash
 npm run build
 ```
+
+El build genera `dist/yep.js`, `dist/yep.min.js`, `dist/yep.umd.js` y `dist/yep.umd.min.js`.
 
 Durante desarrollo, puedes dejar Rollup en modo observador:
 
