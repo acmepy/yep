@@ -1,14 +1,14 @@
 {
   "name": "yep",
-  "version": "1.4.6",
+  "version": "1.4.7",
   "description": "Librería de validación asíncrona para JavaScript.",
   "type": "module",
   "source": "./src/index.js",
   "main": "./dist/yep.js",
   "module": "./dist/yep.js",
-  "browser": "./dist/yep.umd.js",
-  "unpkg": "./dist/yep.umd.min.js",
-  "jsdelivr": "./dist/yep.umd.min.js",
+  "browser": "./dist/yep.js",
+  "unpkg": "./dist/yep.min.js",
+  "jsdelivr": "./dist/yep.min.js",
   "types": "./types/index.d.ts",
   "exports": {
     ".": {

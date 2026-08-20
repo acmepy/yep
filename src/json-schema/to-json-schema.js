@@ -29,6 +29,7 @@ export function toJsonSchema(schema) {
   if (schema.notOneOfValues) jsonSchema.not = { enum: schema.notOneOfValues };
   if (schema.patternValue) jsonSchema.pattern = schema.patternValue.source;
   if (schema.tests?.some((test) => test.name === 'email')) jsonSchema.format = 'email';
+  if (schema.uniqueFlag) jsonSchema.unique = true;
 
   const minTest = schema.tests?.find((test) => test.name === 'min');
   const maxTest = schema.tests?.find((test) => test.name === 'max');

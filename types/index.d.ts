@@ -19,6 +19,17 @@ export interface TestOptions {
   [key: string]: unknown;
 }
 
+/**
+ * `null` o `undefined` indica que no existe un duplicado. Cualquier otro
+ * valor indica que existe; un Error aporta el mensaje de validacion.
+ */
+export type UniqueValidator<T = unknown> = (
+  value: T,
+  fieldName: string,
+  data: Record<string, unknown>,
+  options: TestOptions
+) => MaybePromise<unknown>;
+
 export type TestFunction<T = unknown> = (
   value: T,
   fieldName: string,
@@ -57,6 +68,7 @@ export interface BaseSchema<T = unknown> {
   min(limit: number, options?: TestOptions): this;
   max(limit: number, options?: TestOptions): this;
   between(min: number, max: number, options?: TestOptions): this;
+  unique(validator: UniqueValidator<T>, options?: TestOptions): this;
   addTest(name: string, fn: TestFunction<T>, options?: TestOptions): this;
   validate(value: unknown, data?: Record<string, unknown>): Promise<T | null | undefined>;
   toJsonSchema(): JsonSchema;
