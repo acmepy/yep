@@ -44,7 +44,7 @@ export default class BaseType {
     const fieldName = this.fieldName || this.name || this.typeName;
     const issues = [];
 
-    if (value === undefined && this.defaultValue !== undefined) value = this.defaultValue;
+    if (value === undefined && this.defaultValue !== undefined) value = typeof this.defaultValue === 'function' ? this.defaultValue() : this.defaultValue;
     if (this.options.normalizeValue) value = this.options.normalizeValue(value);
     if (value === undefined) {
       if (this.requiredFlag) {
