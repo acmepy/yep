@@ -1,0 +1,3 @@
+# Tareas
+
+- [x] 2026-10-23 — Hecho: src/json-schema/to-json-schema.js exporta requiredOneOf y from-json-schema.js lo restaura; arrays copiados para no compartir referencias. Actualizados tests/jsonSchema.test.js, types/index.d.ts y README; dist ESM/CJS/UMD regenerado con Rollup sin borrar dist. Validación: npm test 43/43, smoke test de dist y diff --check. Integración HTTP schema/cliente api-kit correcta con resolución temporal de pruebas a este source, sin modificar node_modules. El checkout indica 1.4.3 y los consumidores tienen 1.4.8; integrar/publicar el cambio sobre la revisión de lanzamiento antes de actualizar consumidores. Sin bump, commits, publicación ni cambios en consumidores.

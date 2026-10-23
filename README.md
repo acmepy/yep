@@ -247,7 +247,7 @@ const schema = yep.fromJsonSchema({
 });
 ```
 
-La conversion soporta `type`, `title`, `properties`, `required`, tipos anulables, `default`, `oneOf`, `enum`, `not.enum`, `pattern` y `format: 'email'`. Los tests personalizados y `requiredOneOf` no se conservan porque no tienen una representacion directa en JSON Schema.
+La conversion soporta `type`, `title`, `properties`, `required`, tipos anulables, `default`, `oneOf`, `enum`, `not.enum`, `pattern` y `format: 'email'`. `requiredOneOf` se conserva como extension propia de Yep: `requiredOneOf: ['ruc', 'cedula']` en el objeto JSON exportado. `fromJsonSchema` restaura esta regla para validar tambien en el cliente. No es una palabra clave estandar de JSON Schema. Los tests personalizados no se serializan.
 
 ## API
 

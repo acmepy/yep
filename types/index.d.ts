@@ -27,6 +27,8 @@ export type TestFunction<T = unknown> = (
 ) => MaybePromise<boolean>;
 
 export interface JsonSchema {
+  /** Yep extension: at least one of these object properties must have a value. */
+  requiredOneOf?: readonly string[];
   type?: string | string[];
   title?: string;
   properties?: Record<string, JsonSchema>;

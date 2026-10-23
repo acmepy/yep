@@ -16,6 +16,9 @@ export function toJsonSchema(schema) {
     if (required.length > 0) {
       jsonSchema.required = required;
     }
+    if (schema.requiredOneOfFields?.length > 0) {
+      jsonSchema.requiredOneOf = [...schema.requiredOneOfFields];
+    }
     return jsonSchema;
   }
 

@@ -2,6 +2,34 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import yep from '../src/index.js';
 
+test('requiredOneOf survives JSON serialization and validates on the client', async () => {
+  const original = yep.object({
+    ruc: yep.string().nullable(),
+    cedula: yep.string().nullable()
+  }).requiredOneOf(['ruc', 'cedula']);
+  const document = JSON.parse(JSON.stringify(original.toJsonSchema()));
+  assert.deepEqual(document.requiredOneOf, ['ruc', 'cedula']);
+  assert.equal(document.required, undefined);
+  const restored = yep.fromJsonSchema(document);
+  for (const value of [{}, { ruc: null, cedula: null }, { ruc: '', cedula: '' }]) {
+    await assert.rejects(() => restored.validate(value), error =>
+      /Debe completar al menos uno/.test(error.errors.ruc) && /Debe completar al menos uno/.test(error.errors.cedula));
+  }
+  for (const value of [{ ruc: '1234567-8' }, { cedula: '1234567' }, { ruc: '1234567-8', cedula: '1234567' }]) {
+    assert.deepEqual(await restored.validate(value), value);
+  }
+  assert.deepEqual(restored.toJsonSchema().requiredOneOf, ['ruc', 'cedula']);
+  document.requiredOneOf.push('otro');
+  assert.deepEqual(restored.toJsonSchema().requiredOneOf, ['ruc', 'cedula']);
+});
+
+test('schemas without requiredOneOf keep optional fields optional', async () => {
+  const original = yep.object({ ruc: yep.string().nullable(), cedula: yep.string().nullable() });
+  const document = original.toJsonSchema();
+  assert.equal(document.requiredOneOf, undefined);
+  assert.deepEqual(await yep.fromJsonSchema(document).validate({}), {});
+});
+
 test('toJsonSchema exports supported validation rules', () => {
   const schema = yep.object({
     name: yep.string().title('Nombre').required().default('Ana'),

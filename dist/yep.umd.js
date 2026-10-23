@@ -153,6 +153,9 @@
       if (required.length > 0) {
         jsonSchema.required = required;
       }
+      if (schema.requiredOneOfFields?.length > 0) {
+        jsonSchema.requiredOneOf = [...schema.requiredOneOfFields];
+      }
       return jsonSchema;
     }
 
@@ -859,7 +862,11 @@
           return [key, instance];
         })
       );
-      return new ObjectSchema(shape);
+      const instance = new ObjectSchema(shape);
+      if (Array.isArray(schema.requiredOneOf) && schema.requiredOneOf.length > 0) {
+        instance.requiredOneOf([...schema.requiredOneOf]);
+      }
+      return instance;
     }
 
     return createFieldSchema(schema);
