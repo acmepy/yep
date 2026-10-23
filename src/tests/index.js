@@ -11,4 +11,5 @@ export { Positive } from './positive.js';
 export { Min } from './min.js';
 export { Max } from './max.js';
 export { Between } from './between.js';
+export { Unique } from './unique.js';
 

@@ -47,6 +47,7 @@ export default class ObjectSchema {
           result[key] = validated;
         }
       } catch (error) {
+        if (!(error instanceof ValidationError)) throw error;
         const fieldErrors = error.errors || {};
         const firstError = fieldErrors[key] || fieldErrors[schema.fieldName] || error.message;
         if (typeof firstError === 'string') {
@@ -102,6 +103,7 @@ export default class ObjectSchema {
     try {
       return await schema.validate(data[field], data);
     } catch (error) {
+      if (!(error instanceof ValidationError)) throw error;
       const safe = options?.safe === true;
       const errors = { [field]: error.errors?.[field] || error.message };
       if (safe) {

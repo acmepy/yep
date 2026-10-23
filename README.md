@@ -2,7 +2,7 @@
 
 Yep es una libreria pequena de validacion asincrona para JavaScript moderno. Esta inspirada en Yup y ofrece una API encadenable, sin dependencias de ejecucion, para definir esquemas, validar objetos y convertir un subconjunto de JSON Schema.
 
-Estado actual: version `1.3.4`, distribuida como modulo ES (`"type": "module"`) con bundles CJS, ESM y UMD en `dist`, mas tipos TypeScript incluidos.
+Estado actual: version `1.3.4`, distribuida como modulo ES (`"type": "module"`) con bundles ESM, UMD y UMD minificado en `dist`, mas tipos TypeScript incluidos.
 
 ## Instalacion
 
@@ -15,6 +15,20 @@ import yep from 'yep';
 ```
 
 El paquete publicado incluye los bundles de `dist`, las definiciones de `types`, `package.json` y este README. Si instalas directo desde GitHub, npm trabaja con el repositorio fuente y puede descargar archivos adicionales utiles solo para desarrollo.
+
+Para navegador o CDN usa el bundle ESM minificado:
+
+```html
+<script type="module">
+  import yep from 'https://unpkg.com/yep/dist/yep.min.js';
+</script>
+```
+
+Para importar la version ESM minificada:
+
+```js
+import yep from 'yep/min';
+```
 
 ## Uso rapido
 
@@ -47,6 +61,30 @@ const schema = yep.object().shape({
 ```
 
 Todas las validaciones son asincronas. Usa siempre `await` con `validate` y `validateAt`.
+
+## Unicidad
+
+`unique` ejecuta una funcion asincrona definida por la aplicacion. Yep no conoce
+modelos, servicios, cache ni transporte. La funcion recibe
+`(value, fieldName, data, options)` y devuelve `null` cuando no hay duplicado;
+cualquier otro valor indica que existe uno. Si devuelve un `Error`, se utiliza su
+mensaje en la validacion.
+
+```js
+const usuarioSchema = yep.object({
+  email: yep.string().email().unique(async (value, fieldName) => {
+    return usuariosService.findOne({ [fieldName]: value });
+  })
+});
+```
+
+Al exportar, el campo se representa como `{ unique: true }`. El cliente o
+`api-client` decide como construir y adjuntar su propia funcion de consulta a
+partir del servicio y del nombre del campo.
+
+Un error tecnico debe lanzarse desde la funcion. Tambien con `{ safe: true }`,
+Yep lo propaga; ese modo solo transforma errores de validacion en el resumen de
+errores por campo.
 
 ## Tipos
 
@@ -287,6 +325,8 @@ Genera los bundles con Rollup:
 ```bash
 npm run build
 ```
+
+El build genera `dist/yep.js` y `dist/yep.min.js`.
 
 Durante desarrollo, puedes dejar Rollup en modo observador:
 

@@ -163,6 +163,7 @@ function toJsonSchema(schema) {
   if (schema.notOneOfValues) jsonSchema.not = { enum: schema.notOneOfValues };
   if (schema.patternValue) jsonSchema.pattern = schema.patternValue.source;
   if (schema.tests?.some((test) => test.name === 'email')) jsonSchema.format = 'email';
+  if (schema.uniqueFlag) jsonSchema.unique = true;
 
   const minTest = schema.tests?.find((test) => test.name === 'min');
   const maxTest = schema.tests?.find((test) => test.name === 'max');
@@ -219,7 +220,7 @@ class BaseType {
     const fieldName = this.fieldName || this.name || this.typeName;
     const issues = [];
 
-    if (value === undefined && this.defaultValue !== undefined) value = this.defaultValue;
+    if (value === undefined && this.defaultValue !== undefined) value = typeof this.defaultValue === 'function' ? this.defaultValue() : this.defaultValue;
     if (this.options.normalizeValue) value = this.options.normalizeValue(value);
     if (value === undefined) {
       if (this.requiredFlag) {
@@ -490,6 +491,34 @@ class Between extends BaseTest {
   }
 }
 
+class Unique extends BaseTest {
+  static configure(schema, validator) {
+    if (typeof validator !== 'function') {
+      throw new TypeError('unique requiere una funcion de validacion');
+    }
+    schema.uniqueFlag = true;
+  }
+
+  constructor(validator, options = {}) {
+    super('unique', options);
+    this.validator = validator;
+  }
+
+  async run(value, schema, data = {}) {
+    if (value === undefined || value === null) return null;
+
+    const fieldName = schema?.fieldName || schema?.name || schema?.typeName;
+    const result = await this.validator(value, fieldName, data, this.options);
+    if (result === null || result === undefined) return null;
+
+    const title = schema?.getLabel?.() || this.options.title || fieldName;
+    const message = result instanceof Error && result.message
+      ? result.message
+      : this.options.message?.({ title }) || `${title} ya esta registrado`;
+    return { message, fieldName };
+  }
+}
+
 var tests = /*#__PURE__*/Object.freeze({
   __proto__: null,
   Between: Between,
@@ -505,7 +534,8 @@ var tests = /*#__PURE__*/Object.freeze({
   Positive: Positive,
   Regexp: Pattern,
   Required: Required,
-  RequiredOneOf: RequiredOneOf
+  RequiredOneOf: RequiredOneOf,
+  Unique: Unique
 });
 
 function humanizeLabel(value) {
@@ -553,6 +583,7 @@ class ObjectSchema {
           result[key] = validated;
         }
       } catch (error) {
+        if (!(error instanceof ValidationError)) throw error;
         const fieldErrors = error.errors || {};
         const firstError = fieldErrors[key] || fieldErrors[schema.fieldName] || error.message;
         if (typeof firstError === 'string') {
@@ -608,6 +639,7 @@ class ObjectSchema {
     try {
       return await schema.validate(data[field], data);
     } catch (error) {
+      if (!(error instanceof ValidationError)) throw error;
       const safe = options?.safe === true;
       const errors = { [field]: error.errors?.[field] || error.message };
       if (safe) {
