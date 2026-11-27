@@ -2,3 +2,5 @@
 .codex/
 .npmignore
 node_modules/
+fuzz/.generated/
+fuzz/artifacts/

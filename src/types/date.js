@@ -6,7 +6,9 @@ const INTEGER_PATTERN = /^[+-]?\d+$/;
 const MIN_MILLISECONDS_TIMESTAMP = 1000000000000;
 
 function isValidDateParts(year, month, day) {
-  const value = new Date(Date.UTC(year, month - 1, day));
+  // Date.UTC treats years 0-99 as 1900-1999; setters preserve the actual year.
+  const value = new Date(0);
+  value.setUTCFullYear(year, month - 1, day);
   return value.getUTCFullYear() === year
     && value.getUTCMonth() === month - 1
     && value.getUTCDate() === day;
@@ -40,7 +42,12 @@ function parseDateString(value) {
   const second = Number(secondText);
   const millisecond = Number((fraction.slice(1) || '0').padEnd(3, '0'));
   if (!isValidDateParts(year, month, day) || !isValidTimeParts(hour, minute, second)) return value;
-  if (!zone) return new Date(year, month - 1, day, hour, minute, second, millisecond);
+  if (!zone) {
+    const date = new Date(0);
+    date.setFullYear(year, month - 1, day);
+    date.setHours(hour, minute, second, millisecond);
+    return date;
+  }
   return new Date(`${yearText}-${monthText}-${dayText}T${hourText}:${minuteText}:${secondText}${fraction}${zone}`);
 }
 

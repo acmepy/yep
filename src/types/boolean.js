@@ -1,7 +1,7 @@
 export const name = 'boolean';
 
-const TRUE_VALUES = new Set(['true', '1', 'yes', 'y', 'si', 'sí', 'on', 'S']);
-const FALSE_VALUES = new Set(['false', '0', 'no', 'n', 'off', 'N']);
+const TRUE_VALUES = new Set(['true', '1', 'yes', 'y', 'si', 'sí', 'on', 's']);
+const FALSE_VALUES = new Set(['false', '0', 'no', 'n', 'off']);
 
 export function normalizeValue(value) {
   if (typeof value !== 'string') return value;

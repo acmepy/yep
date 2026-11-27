@@ -46,3 +46,23 @@ test('date rejects Unix timestamps in seconds', async () => {
     }
   );
 });
+
+test('date preserves four-digit years below 0100', async () => {
+  const schema = yep.date();
+  for (const date of ['0000-02-29', '0001-01-01', '0004-02-29', '0099-12-31']) {
+    const midnight = await schema.validate(date);
+    assert.equal(midnight.toISOString(), `${date}T00:00:00.000Z`);
+    const zoned = await schema.validate(`${date}T12:30:45Z`);
+    assert.equal(zoned.toISOString(), `${date}T12:30:45.000Z`);
+    const local = await schema.validate(`${date} 12:30:45`);
+    assert.equal(local.getFullYear(), Number(date.slice(0, 4)));
+    assert.equal(local.getMonth() + 1, Number(date.slice(5, 7)));
+    assert.equal(local.getDate(), Number(date.slice(8, 10)));
+    assert.equal(local.getHours(), 12);
+    assert.equal(local.getMinutes(), 30);
+    assert.equal(local.getSeconds(), 45);
+  }
+  for (const date of ['0000-02-30', '0001-02-29', '0099-02-29']) {
+    await assert.rejects(() => schema.validate(date), { name: 'ValidationError' });
+  }
+});

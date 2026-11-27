@@ -320,13 +320,68 @@ Ejecuta la suite de pruebas con el runner nativo de Node.js:
 npm test
 ```
 
+### Fuzzing de tipos con Jazzer.js
+
+Se usa [Jazzer.js](https://github.com/CodeIntelligenceTesting/jazzer.js/) como dependencia de desarrollo.
+Para fuzzing usa Node.js 24 LTS (los targets ESM requieren al menos Node.js 20.11).
+
+```bash
+# Todos los tipos, 1000 ejecuciones por target; tambien se ejecuta en CI
+npm run fuzz:smoke
+
+# Un tipo durante 60 segundos
+npm run fuzz -- integer -- -max_total_time=60
+
+# Busqueda mas larga: 100000 ejecuciones por tipo
+npm run fuzz -- all -- -runs=100000
+
+# Repetir las entradas guardadas sin generar mutaciones
+npm run fuzz:regression
+```
+
+`npm run fuzz` equivale a la ejecucion breve de todos los tipos. Puedes seleccionar
+`string`, `number`, `decimal`, `integer`, `boolean`, `date`, `array` u `object`
+(`yep.objectType()`). Los argumentos de Jazzer van antes de `--` y los de libFuzzer,
+despues. Por ejemplo, `npm run fuzz -- number --mode=regression`.
+
+Cada target verifica valores validos e invalidos, normalizacion, `required`,
+`nullable`, valores por defecto y estabilidad al volver a validar el resultado.
+Las entradas incluyen JSON anidado, Unicode, `undefined`, `NaN`, infinitos,
+`BigInt`, simbolos, fechas y numeros binarios. Para fechas se comprueban tambien
+conversiones con timestamp exacto y fechas de calendario y horas invalidas;
+el generador recorre anos de `0000` a `9999`, incluyendo los anteriores a `0100`.
+Para texto arbitrario se comprueba que el resultado sea una fecha valida o un
+`ValidationError`. Otros errores y las aserciones fallidas detienen el proceso.
+
+Los targets estan en `fuzz/*.fuzz.js` y las entradas iniciales versionadas en
+`fuzz/seeds/`. Cada entrada comienza con una etiqueta de un byte que interpreta
+`fuzz/helpers.js`: por ejemplo `s42` representa el texto `42`, `j42` el numero
+`42`, `jnull` representa `null`, `u` representa `undefined` y `dinvalid` una
+instancia de `Date` invalida. Las entradas nuevas se guardan por tipo en
+`fuzz/.generated/` y los fallos en `fuzz/artifacts/`, ambos ignorados por Git.
+Para conservar un fallo corregido como regresion, copia su entrada al directorio
+`fuzz/seeds/<tipo>/` (`decimal` comparte las semillas de `number`).
+CI adjunta los archivos de `fuzz/artifacts/` cuando falla una ejecucion.
+
+La ejecucion breve comprueba la integracion y busca regresiones. Que termine
+sin fallos no demuestra que no existan errores: el resultado depende de las
+entradas generadas, del tiempo de busqueda y de las propiedades comprobadas.
+Por ejemplo, si un target permite tanto aceptar como rechazar texto arbitrario,
+no detectara por si solo que una fecha valida fue rechazada; los casos de fecha
+generados con resultado conocido cubren ese comportamiento.
+
 Genera los bundles con Rollup:
 
 ```bash
-npm run build
+npm run compile
 ```
 
-El build genera `dist/yep.js` y `dist/yep.min.js`.
+La compilacion genera `dist/yep.js` y `dist/yep.min.js`.
+
+`npm publish` compila automaticamente mediante `prepublishOnly`. Para crear un
+paquete local, ejecuta `npm run compile` antes de `npm pack`.
+Las instalaciones desde Git usan los archivos de `dist` incluidos en el
+repositorio; mantenlos actualizados antes de guardar los cambios en Git.
 
 Durante desarrollo, puedes dejar Rollup en modo observador:
 

@@ -27,3 +27,12 @@ test('boolean rejects ambiguous strings', async () => {
     );
   }
 });
+
+test('boolean normalizes single-letter aliases regardless of case', async () => {
+  for (const value of ['S', 's', ' S ', 'Y', 'y']) {
+    assert.equal(await yep.boolean().validate(value), true);
+  }
+  for (const value of ['N', 'n', ' N ']) {
+    assert.equal(await yep.boolean().validate(value), false);
+  }
+});
